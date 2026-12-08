@@ -1,4 +1,4 @@
-# Fuentes y procedencia de los datos · snapshot Bolivia al 17-nov-2026
+# Fuentes y procedencia de los datos · snapshot Bolivia al 8-dic-2026
 
 Datos revisados contra fuentes **oficiales** (BCB, INE, MEFP, YPFB, ANH, FMI) y medios
 reputados que las **citan**. La red de la sesión de actualización bloqueó la descarga directa
@@ -29,6 +29,30 @@ de este repo es el punto de partida y el respaldo embebido.
 **Siguen curados a mano:** RIN, deuda, fiscal, PIB trimestral, gas (producción), bloqueos (ABC),
 calificaciones, bonos, agenda y la capa analítica. La ABC no es accesible desde fuera de Bolivia
 (captcha) y YPFB no publica la producción en formato de datos.
+
+## Actualización al 8-dic-2026
+
+Las series automáticas (TCO, P2P, brecha, IPC, balanza, EMBI, commodities, FMI WEO) se copiaron
+de la ingesta en vivo del backend al 8-dic. Lo curado a mano sale de la investigación del 8-dic:
+
+| Dato | Valor | Corte | Fuente | Confianza |
+|---|---|---|---|---|
+| RIN | USD 3.831 M (oro 79,5% · divisas 726 M) | 13-nov | [El Deber, datos BCB](https://eldeber.com.bo/economia/caida-oro-amenaza-opacar-recuperacion-reservas-internacionales-bolivia_1795363397) | Media |
+| RIN | USD 3.986 M (divisas 855 M) | 30-oct | [BCB, NP 28/2026](https://www.bcb.gob.bo/webdocs/files_noticias/NP%2028-24%20NOVIEMBRE%20%281%29.pdf) | Alta |
+| Deuda externa pública MLP | USD 14.586,6 M (prelim.) · 26,1% del PIB a sep | 31-oct | BCB | Alta |
+| FMI · 1ª revisión del EFF | acuerdo técnico; ~USD 212 M pendientes del Directorio | 25-nov | [FMI, PR 26/380](https://www.imf.org/es/news/articles/2026/11/25/pr26380-imf-staff-level-agreement-first-review-under-bolivias-extended-fund-facility-arrange) | Alta |
+| Diésel (DS 5716, fórmula) | 17,95 → 20,57 (24-nov) → 18,86 (30-nov) → 18,55 (4-dic) | 4-dic | [Correo del Sur](https://correodelsur.com/economia/20261124/anh-actualiza-el-precio-del-diesel-a-bs-20-57-por-litro.html), [eju.tv](https://eju.tv/2026/12/nueva-modificacion-en-el-precio-del-diesel-desata-criticas-en-la-alp/) | Alta |
+| Gasolina especial | Bs 6,96, subsidio hasta ~12-ene-2027 (DS 5652) | 16-nov | [Correo del Sur](https://correodelsur.com/politica/20261116/ratifican-que-subvencion-de-gasolina-acaba-en-enero.html) | Media |
+| Paro del transporte | 11 puntos (30-nov) → 4 (1-dic) → 6 (2-dic) → 3 (5-dic) → 4 en Santa Cruz (8-dic) | 8-dic | ABC vía [Correo del Sur](https://correodelsur.com/sociedad/20261130/abc-reporta-11-puntos-de-bloqueo-en-cuatro-departamentos.html); El Deber (8-dic) | Media |
+| PGE 2027 | en comisión de Diputados; déficit 6,7%, PIB −1,5%, IPC 10,7% | 7-dic | [La Razón](https://larazon.bo/economia-y-empresa/2026/12/07/comision-de-diputados-aplaza-hasta-el-martes-el-debate-del-pge-2027/) | Alta |
+| Proyecciones | FMI EFF (−3,0/−1,5; IPC 14,2/10,7) · BM (−2,8/−1,4) · BCB (−3,39; IPC 9,2) · CEPAL (+0,2/+0,6) | oct–nov | FMI CR 26/259, BM, BCB NP 28/2026, CEPAL | Media |
+| Calificaciones | sin acciones entre 17-nov y 8-dic; Fitch CCC desde el 16-ene-2026; S&P CCC+ desde el 23-mar-2026 | 8-dic | Fitch, Moody's, S&P vía prensa | Alta |
+| Gas | reservas probadas 2,30 TCF (fin 2025); producción 2026 estimada 25,25 MMm³/d | 21-nov | [Fundación Milenio vía Correo del Sur](https://correodelsur.com/economia/20261121/bolivia-tiene-reservas-probadas-de-gas-en-su-nivel-mas-bajo-en-20-anos-alerta-fundacion-milenio.html) | Media |
+
+**Sin dato nuevo al 8-dic:** PIB del 3T (INE lo publica a fin de enero), bonos 2028/2031 (sin
+cotización pública), salario mínimo 2027 (se negociará sin cifra; la COB pide Bs 7.000).
+**A verificar:** el EMBI del BCRD marca 588 pb al 4-dic; la prensa citaba ~494 pb a inicios de
+noviembre, coherente con la serie (499 al 13-nov) y con la suba de la segunda quincena.
 
 ## Actualización al 17-nov-2026
 
@@ -87,7 +111,7 @@ corriente 2T, remesas posteriores a agosto, deuda pública total consolidada (po
 - **Agenda:** sólo hitos corroborados; las fechas de publicación del INE y el segundo desembolso
   del FMI son **estimadas** a partir del patrón de publicación y se marcan «estim.».
 
-## Series históricas 2015→hoy (pestaña Histórico)
+## Series históricas 2015→hoy (vista anual del visor)
 
 Serie anual por indicador en `src/data/historico.ts` → tabla `indicador_historico`. Valor de fin
 de año (o anual) más el dato vigente como «2026*». **Los años sin dato verificado se omiten.**

@@ -4,23 +4,29 @@ Dashboard de inteligencia estratégica sobre Bolivia: un *command center* que
 consolida, en una sola vista, las señales relevantes para decisiones
 financieras, institucionales y de planificación.
 
-Implementación del **frontend** en **React 18 + TypeScript + Vite + Tailwind CSS**,
-portada desde el prototipo de Claude Design. Estética: densidad informativa
-(Bloomberg), tipografía y jerarquías (Linear), minimalismo (Vercel), calma
-visual (Are.na). Paleta monocromática + un acento ámbar funcional, modo
-claro/oscuro, tipografía Inter + JetBrains Mono.
+Implementación del **frontend** en **React 18 + TypeScript + Vite + Tailwind CSS**.
+Sistema de diseño «tinta sobre papel» (v1.0): tipografía Archivo, fondo claro u oscuro,
+bloques sin cajas separados por aire y una línea fina, etiquetas cortas en mayúscula y color
+sólo donde cambia el dato (**azul = mejora**, **naranja = empeora**).
+
+**Una pantalla por pestaña, sin scroll de página:** cada pestaña es una grilla de 12 columnas
+que llena el alto de la ventana; los gráficos se adaptan a su bloque y las listas muestran sólo
+las filas que entran. En pantallas chicas (< 1024 px de ancho o < 620 px de alto) vuelve al
+scroll normal. Todo gráfico se amplía en un visor común (rango, vista serie/anual, estadísticas,
+CSV) y la pestaña **Biblioteca de gráficos** reúne el catálogo completo con búsqueda.
 
 ## Estado del proyecto
 
-- [x] **Datos al 17-nov-2026** — TCO flexible, IPC de octubre, RIN, EMBI, PIB 1S, comercio
-  ene–sep, deuda externa, FMI/BID/BM, 21 noticias reales y agenda 17-nov → 17-dic
-  (procedencia en [`docs/SOURCES.md`](docs/SOURCES.md)).
+- [x] **Datos al 8-dic-2026** — TCO 12,10 y P2P, IPC de noviembre, RIN al 13-nov, EMBI diario,
+  comercio ene–oct, commodities, acuerdo técnico con el FMI, paro del transporte por el diésel,
+  37 noticias reales y agenda 8-dic → 12-ene (procedencia en [`docs/SOURCES.md`](docs/SOURCES.md)).
+- [x] **Rediseño v1.0** — sistema de diseño «tinta sobre papel», pestañas sin scroll y pestaña
+  **Biblioteca de gráficos** (búsqueda + galería + visor) que reemplaza a «Histórico».
 - [x] **Capa analítica** — pestaña Análisis: tesis, semáforo de 8 dimensiones, indicadores
   derivados en vivo ([`src/analytics.ts`](src/analytics.ts)), proyecciones, escenarios 2027 y
   riesgos; lecturas por pestaña y por KPI ([`src/data/analisis.ts`](src/data/analisis.ts)).
-- [x] **Series 2015→hoy** — pestaña Histórico y vista «2015–hoy» en el modal
+- [x] **Series 2015→hoy** — vista anual en el visor de cada gráfico
   ([`src/data/historico.ts`](src/data/historico.ts)); calificaciones a fin de año en Mercados.
-- [x] **Interfaz minimalista** — menos ruido y menos texto (ver [`docs/ANALISIS.md`](docs/ANALISIS.md) § 0).
 - [x] **BDR** — PostgreSQL: [`db/schema.sql`](db/schema.sql) + [`db/seed.sql`](db/seed.sql), generado
   desde `src/data/` con `node db/generate-seed.mjs`. El backend
   ([Back_TableroBOL](https://github.com/ricardosoriagalvarroguerra/Back_TableroBOL)) la aprovisiona
@@ -52,27 +58,28 @@ git commit -am "data: …" && git push       # 3) al desplegar, la API aplica el
 Si la API no responde, el frontend usa los datos embebidos; el encabezado y el pie indican el
 origen («BDR en vivo» / «datos embebidos») y la fecha de corte.
 
-## Módulos
+## Pestañas
 
-| ID | Módulo | Descripción |
-|----|--------|-------------|
-| Z | Análisis | Tesis, semáforo, derivados en vivo, proyecciones, escenarios y riesgos. |
-| H | Histórico | Serie anual 2015→hoy por indicador con promedio y extremos. |
-| A | Indicadores macro | 19 KPIs con sparkline + modal de **serie histórica profunda real** (diaria 1 año · mensual 3 años · trimestral/anual 5 años) en un **gráfico D3** interactivo (eje temporal real, hover por fecha vía bisector, selector de rango). Charts construidos con D3.js (d3-scale/shape/axis/array). |
-| B | Bloqueos × elecciones | Mapa de Bolivia (9 deptos.) con 4 capas: bloqueos, **presidencial 2025** (coropleta por ganador del balotaje), **municipal 2026** y **localidades 2025** (scatter electoral por partido ganador, geocodificado con GeoNames, con **granularidad seleccionable** —departamento/provincia/municipio/localidad— y **carga perezosa** por nivel). 22 puntos reales de bloqueo (ABC) superpuestos + lista + drawer con contexto electoral. **Zoom/paneo tipo canvas** (rueda, arrastre, botones) y tamaño de punto ∝ votos. El cruce muestra que ~91% de los bloqueos caen en departamentos que Paz ganó. |
-| C | Mercados · soberanos | Bonos BOL28/30, EMBI, CDS 5Y, ratings y composición RIN (donut). |
-| D | Feed prioritario | Noticias filtrables por tag, indicador *breaking* y modal de detalle. |
-| E | Calendario | Línea de tiempo de 30 días con eventos tipados. |
-| F | Health-check | Estado, latencia y última actualización de cada fuente. |
+| Pestaña | Qué muestra |
+|---|---|
+| Resumen | 8 indicadores clave, lectura del día, semáforo, tipo de cambio 6 meses, alertas, noticias y agenda. |
+| Análisis | Indicadores derivados, proyecciones de consenso, escenarios 2027, PIB e inflación (FMI), riesgos y oportunidades. |
+| Cambiario | TCO y paralelo (1M–Máx), brecha desde el régimen flexible, composición de la RIN y cronología. |
+| Externo y deuda | Saldo comercial mensual, precios de exportación, deuda externa, servicio de la deuda, combustibles y FMI. |
+| Mercados | EMBI (3M–Máx), calificaciones a fin de año, bonos soberanos. |
+| Región | Ranking y trayectoria de Bolivia frente a 8 países (FMI, WEO). |
+| Conflictividad | Mapa (balotaje, localidades, municipal, bloqueos), bloqueos por día y episodios recientes. |
+| Biblioteca de gráficos | Todos los gráficos del tablero: búsqueda por texto, filtro por categoría y visor a pantalla completa. |
 
 ## Atajos de teclado
 
 - `1`–`8` — cambiar de pestaña
 - `N` — nota ejecutiva
-- `/` — enfocar búsqueda
+- `/` — ir a la Biblioteca y buscar
 - `D` — alternar modo claro/oscuro
 - `R` — refrescar
-- `Esc` — cerrar overlays / desenfocar búsqueda
+- `Esc` — cerrar el visor / overlays
+- `←` `→` — gráfico anterior / siguiente en el visor
 
 ## Desarrollo
 
@@ -92,19 +99,21 @@ scripts/
 └── generate-bolivia-map.mjs       # GeoJSON → proyección Mercator → SVG paths (build-time)
 src/
 ├── main.tsx                  # punto de entrada
-├── App.tsx                   # layout + estado global + atajos
-├── theme.tsx                 # ThemeContext (claro/oscuro)
-├── types.ts                  # tipos de dominio (mapean al esquema BDR futuro)
-├── index.css                 # tokens de diseño + utilidades
-├── data/
-│   ├── mockData.ts           # datos simulados · marca // TODO los puntos de integración
-│   └── boliviaGeo.ts         # AUTO-GENERADO · geometría real + project(lon,lat)
+├── App.tsx                   # cabecera, pestañas, visor y atajos
+├── useDashboardData.ts       # API → datos; fallback a src/data/
+├── analytics.ts · alertas.ts # derivados y reglas de alerta
+├── index.css                 # tokens del sistema de diseño + layout sin scroll
+├── data/                     # snapshot embebido (fuente del seed de la BDR)
+├── ui/
+│   ├── charts.tsx            # TimeChart, BarChart, RankBars, Spark (D3, se adaptan al bloque)
+│   ├── catalog.tsx           # catálogo de gráficos (Biblioteca + visor)
+│   ├── Viewer.tsx            # visor a pantalla completa
+│   ├── Biblioteca.tsx        # búsqueda + galería
+│   ├── blocks.tsx            # Blk, KpiTile, FitList
+│   └── tabs/                 # una vista por pestaña
 └── components/
-    ├── Header.tsx
     ├── BoliviaMap.tsx        # 9 departamentos reales; bloqueos proyectados desde lon/lat
-    ├── primitives/           # Sparkline, Delta, Tag, Panel, Donut, SectionTitle
-    ├── modules/              # KpiCard, BloqueosPanel, MercadosPanel, NewsPanel, CalendarioPanel, HealthFooter
-    └── overlays/             # KpiModal, BloqueoDrawer, NewsModal
+    └── overlays/             # NewsModal, BloqueoDrawer, NotaEjecutiva
 ```
 
 ## Mapa de Bolivia · datos geográficos

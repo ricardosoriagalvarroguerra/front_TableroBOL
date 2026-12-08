@@ -40,10 +40,10 @@ export const CAND_LABEL: Record<string, string> = {
   otro: 'otro',
 };
 
-/** Color de relleno por ganador del balotaje (Paz ámbar / Quiroga gris pizarra). */
+/** Color de relleno por ganador del balotaje (Paz tinta / Quiroga arena). */
 export const WINNER_COLOR: Record<'paz' | 'quiroga', string> = {
-  paz: 'var(--accent)',
-  quiroga: 'var(--fg-muted)',
+  paz: 'var(--fg)',
+  quiroga: '#c2a477',
 };
 
 /** Colores de los partidos de la presidencial 2025 (índice = PARTIDOS_2025).

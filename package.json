@@ -1,7 +1,7 @@
 {
   "name": "tablero-inteligente-bol",
   "private": true,
-  "version": "0.9.1",
+  "version": "1.0.0",
   "type": "module",
   "description": "Tablero Inteligente BOL — command center de inteligencia estratégica sobre Bolivia (frontend).",
   "scripts": {
