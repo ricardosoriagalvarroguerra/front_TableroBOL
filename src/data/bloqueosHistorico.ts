@@ -126,3 +126,14 @@ export const BLOQUEOS_HISTORICO_META = {
     'Abril sin cortes; conflicto del 1-may al 23-jun (54 días); pico ~94 (30-may) y meseta de 80–94 en la ' +
     'primera quincena de junio (Opinión/ABI llegaron a citar 93–103). Los días sin reporte público se interpolan.',
 };
+
+/** Paro del transporte por el precio del diésel (DS 5716), desde el 30-nov-2026.
+ *  Sólo los días con conteo publicado (ABC vía prensa): no se interpola, y entre
+ *  el 23-jun y el 30-nov no hay conteo ABC publicado (el gráfico deja el hueco). */
+export const PARO_TRANSPORTE: { f: string; total: number; nota: string }[] = [
+  { f: '2026-11-30', total: 11, nota: 'ABC: Oruro, Cochabamba, Potosí y Santa Cruz (Correo del Sur)' },
+  { f: '2026-12-01', total: 4, nota: 'ABC: Oruro, Potosí y Santa Cruz (Correo del Sur)' },
+  { f: '2026-12-02', total: 6, nota: 'ABC: Santa Cruz, Potosí, Cochabamba y Beni (Correo del Sur)' },
+  { f: '2026-12-05', total: 3, nota: 'San Julián, Villa Paraíso y Cuatro Cañadas, Santa Cruz (Correo del Sur)' },
+  { f: '2026-12-08', total: 4, nota: '4 bloqueos persisten en Santa Cruz (El Deber)' },
+];

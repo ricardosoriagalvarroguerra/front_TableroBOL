@@ -1,7 +1,27 @@
 # Diseño, análisis y decisiones · Tablero BOL
 
-Estado al **17-nov-2026**. La sección 0 documenta la versión 0.8 (datos al día, rediseño
-minimalista, capa analítica y series 2015→hoy); el resto conserva la revisión del 14-jun-2026.
+Estado al **8-dic-2026**. La sección −1 documenta la versión 1.0 (rediseño sin scroll y
+Biblioteca de gráficos); la sección 0, la versión 0.8; el resto conserva la revisión del 14-jun-2026.
+
+## −1. Versión 1.0 — una pantalla por pestaña
+
+**Pedido:** el tablero era muy extenso; debía ser más minimalista, ordenado y legible sin scroll,
+con menos texto, y tener una pestaña aparte para buscar y elegir gráficos como galería.
+
+- **Sistema de diseño «tinta sobre papel»:** Archivo, fondo `#fbfbfa` / `#141414`, tinta para el
+  dato, azul (`--up`) cuando mejora y naranja (`--dn`) cuando empeora; bloques sin caja,
+  separados por aire y una línea fina; pestañas subrayadas; etiquetas cortas en mayúscula.
+- **Sin scroll:** `.app` ocupa `100dvh` (cabecera · pestañas · vista). Cada pestaña es una grilla
+  de 12 columnas con filas `minmax(0, fr)`; los gráficos miden su bloque (`ResizeObserver`) y las
+  listas (`FitList`) muestran sólo las filas que caben. Bajo 1024 × 620 px vuelve el scroll.
+- **Menos texto:** una línea de lectura por pestaña (la primera frase de `analisis.lecturas`, el
+  resto en el tooltip); el detalle de cada dato vive en el tooltip o en el visor.
+- **Biblioteca de gráficos** (reemplaza a «Histórico»): ~40 gráficos del catálogo
+  (`src/ui/catalog.tsx`) con búsqueda por texto y sinónimos, filtro por categoría y miniaturas;
+  cada uno abre el **visor** común (rango, vista serie/anual, estadísticas, lectura, fuente, CSV,
+  navegación ← →). Todos los «Ampliar» de las pestañas abren el mismo visor.
+- **Pestañas:** Resumen · Análisis · Cambiario · Externo y deuda · Mercados · Región ·
+  Conflictividad · Biblioteca de gráficos (atajos 1–8; `/` busca en la Biblioteca).
 
 ## 0. Versión 0.8 — «llevar el tablero a otro nivel»
 
