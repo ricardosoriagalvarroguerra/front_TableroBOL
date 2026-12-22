@@ -2,16 +2,15 @@
 // bloqueos de la ABC y episodios recientes.
 
 import { useEffect, useMemo, useState } from 'react';
-import { Blk, FitList, KpiTile } from '../blocks';
-import { TimeChart } from '../charts';
+import { Area, KpiRow, Lead, Panel, StatTile, TabGrid } from '../ui';
 import { nf } from '../format';
 import { BoliviaMap } from '../../components/BoliviaMap';
 import { deptSlug } from '../../data/boliviaGeo';
 import { ELEC_BY_ID, CAND_LABEL, PARTIDO_COLOR_2025, PARTIDO_LABEL_2025, WINNER_COLOR } from '../../data/elecciones';
 import { loadLocalidades, GRANULARIDADES, type Granularidad } from '../../data/localidadesLoader';
 import { BLOQUEOS_INFO, BLOQUEOS } from '../../data/mockData';
-import { BLOQUEOS_HISTORICO, BLOQUEOS_HISTORICO_META, PARO_TRANSPORTE } from '../../data/bloqueosHistorico';
-import type { TabCtx } from './ctx';
+import { BLOQUEOS_HISTORICO_META, PARO_TRANSPORTE } from '../../data/bloqueosHistorico';
+import { FitList, G, frases, type TabCtx } from './common';
 import type { LocPunto, MapLayer } from '../../types';
 
 const CAPAS: { id: MapLayer; label: string }[] = [
@@ -21,7 +20,8 @@ const CAPAS: { id: MapLayer; label: string }[] = [
   { id: 'bloqueos', label: 'Bloqueos' },
 ];
 
-export function Conflictividad({ d, open, onSelectBloqueo }: TabCtx & { onSelectBloqueo: (id: string) => void }) {
+export function Conflictividad({ onSelectBloqueo, ...ctx }: TabCtx & { onSelectBloqueo: (id: string) => void }) {
+  const { d } = ctx;
   const [capa, setCapa] = useState<MapLayer>('pres2025');
   const [gran, setGran] = useState<Granularidad>('municipio');
   const [loc, setLoc] = useState<LocPunto[]>([]);
@@ -45,49 +45,32 @@ export function Conflictividad({ d, open, onSelectBloqueo }: TabCtx & { onSelect
     return { pct: Math.round((paz / Math.max(1, base.length)) * 100), n: base.length };
   }, []);
 
-  const serie = useMemo(
-    () => [
-      { id: 'ola', label: 'Ola de mayo–junio', data: BLOQUEOS_HISTORICO.map((x) => ({ f: x.f, v: x.total })), color: 'var(--dn)' },
-      { id: 'paro', label: 'Paro del transporte', data: PARO_TRANSPORTE.map((x) => ({ f: x.f, v: x.total })), color: 'var(--dn)' },
-    ],
-    [],
-  );
   const vig = BLOQUEOS_INFO.vigentes;
   const puntosHoy = activos || vig.puntos;
   const picoParo = Math.max(...PARO_TRANSPORTE.map((x) => x.total));
   const e = hover ? ELEC_BY_ID[hover] : null;
 
-  const tiles = [
-    {
-      label: 'Puntos de bloqueo hoy',
-      value: nf(puntosHoy, 0),
-      tone: (puntosHoy ? 'dn' : 'up') as 'dn' | 'up',
-      sub: activos ? <>{d.resumen.departamentos} departamentos <span className="muted when">· ABC</span></> : <>{vig.lugar} · {vig.motivo} <span className="muted when">· {vig.fuente}</span></>,
-      title: activos ? undefined : `${vig.puntos} puntos al ${vig.fecha} según ${vig.fuente}; sin georreferenciar`,
-    },
-    { label: 'Paro del transporte', value: nf(picoParo, 0), unit: 'puntos', tone: '' as const, sub: <span className="muted">pico del 30-nov · diésel</span>, onClick: () => open('bloqueos_diarios') },
-    { label: 'Pico de 2026', value: nf(BLOQUEOS_INFO.pico, 0), unit: 'puntos', tone: '' as const, sub: <span className="muted">{BLOQUEOS_INFO.picoFecha} · ola de mayo–junio</span>, onClick: () => open('bloqueos_diarios') },
-    { label: 'Duración de la ola', value: nf(BLOQUEOS_HISTORICO_META.duracionDias, 0), unit: 'días', tone: '' as const, sub: <span className="muted">1-may → 23-jun</span> },
-    { label: 'En dptos. que ganó Paz', value: `${cruce.pct}`, unit: '%', tone: '' as const, sub: <span className="muted">de {cruce.n} puntos de la ola</span> },
-  ];
-
   return (
-    <div className="grid-v" style={{ gridTemplateColumns: 'repeat(12, minmax(0, 1fr))', gridTemplateRows: 'auto minmax(0, 1fr) minmax(0, 1fr)' }}>
-      <div className="kpis" style={{ gridColumn: '1 / -1', ['--n' as string]: tiles.length }}>
-        {tiles.map((t) => <KpiTile key={t.label} {...t} />)}
-      </div>
-
-      <Blk
-        title="Mapa"
-        right={
+    <TabGrid areas={['l l', 'k k', 'm s', 'm e']} cols="minmax(0, 1.2fr) minmax(0, 1fr)" rows="auto auto minmax(0, 1fr) minmax(0, 1fr)">
+      <Lead area="l" title={puntosHoy ? `${nf(puntosHoy, 0)} puntos de bloqueo hoy, lejos del pico de ${nf(BLOQUEOS_INFO.pico, 0)}` : 'Sin puntos de bloqueo en las carreteras'}>
+        {frases(d.analisis.lecturas?.bloqueos, 3)}
+      </Lead>
+      <Area area="k">
+        <KpiRow n={5}>
+          <StatTile label="Bloqueos hoy" right={vig.fecha} value={nf(puntosHoy, 0)} unit="puntos" tone={puntosHoy ? 'neg' : 'pos'} sub={activos ? `${d.resumen.departamentos} departamentos` : vig.lugar} />
+          <StatTile label="Paro del transporte" right="30-nov" value={nf(picoParo, 0)} unit="puntos" sub="pico, por el diésel" />
+          <StatTile label="Pico de 2026" right={BLOQUEOS_INFO.picoFecha} value={nf(BLOQUEOS_INFO.pico, 0)} unit="puntos" sub="ola de mayo y junio" />
+          <StatTile label="Duración de la ola" value={nf(BLOQUEOS_HISTORICO_META.duracionDias, 0)} unit="días" sub="1-may a 23-jun" />
+          <StatTile label="En departamentos que ganó Paz" value={`${cruce.pct}`} unit="%" sub={`de ${cruce.n} puntos de la ola`} />
+        </KpiRow>
+      </Area>
+      <Panel area="m" title="Mapa" mh={460}
+        meta={
           <span className="seg" role="group" aria-label="Capa">
             {CAPAS.map((c) => <button key={c.id} aria-pressed={capa === c.id} onClick={() => setCapa(c.id)}>{c.label}</button>)}
           </span>
-        }
-        style={{ gridColumn: '1 / 8', gridRow: '2 / 4' }}
-        className="tall"
-      >
-        <div className="fill" style={{ display: 'grid', gridTemplateRows: 'auto minmax(0,1fr) auto', gap: 6 }}>
+        }>
+        <div className="absolute inset-0" style={{ display: 'grid', gridTemplateRows: 'auto minmax(0,1fr) auto', gap: 6 }}>
           <div className="key">
             {capa === 'pres2025' && (
               <>
@@ -131,30 +114,20 @@ export function Conflictividad({ d, open, onSelectBloqueo }: TabCtx & { onSelect
               : 'Pasa el cursor por un departamento · rueda para acercar, arrastra para mover.'}
           </div>
         </div>
-      </Blk>
-
-      <Blk
-        title="Puntos de bloqueo por día · 2026"
-        right={<button className="linkbtn" onClick={() => open('bloqueos_diarios')}>Ampliar</button>}
-        style={{ gridColumn: '8 / 13', gridRow: '2 / 3' }}
-        className="tall"
-      >
-        <TimeChart series={serie} fmt={(v) => nf(v, 0)} unit="puntos" per="diaria" area zero />
-      </Blk>
-
-      <Blk title="Episodios recientes" right={<span>prensa</span>} style={{ gridColumn: '8 / 13', gridRow: '3 / 4' }}>
+      </Panel>
+      <G ctx={ctx} id="bloqueos_diarios" area="s" meta="2026" mh={260} />
+      <Panel area="e" title="Episodios recientes" meta="prensa" mh={300}>
         <FitList
           items={BLOQUEOS_INFO.episodios}
-          rowH={33}
+          rowH={32}
           render={(x) => (
             <div key={x.fecha + x.titulo} className="row" title={`${x.titulo} · ${x.lugar}`}>
-              <span className="k" style={{ minWidth: 58 }}>{x.fecha}</span>
-              <span className="m">{x.titulo}</span>
-              <span className="r">{x.lugar}</span>
+              <span className="k"><span className="subtle num inline-block" style={{ width: 66 }}>{x.fecha}</span>{x.titulo}</span>
+              <span className="subtle shrink-0">{x.lugar}</span>
             </div>
           )}
         />
-      </Blk>
-    </div>
+      </Panel>
+    </TabGrid>
   );
 }

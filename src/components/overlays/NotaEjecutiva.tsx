@@ -76,7 +76,7 @@ export function NotaEjecutiva({ open, onClose, snapshot, analisis, kpis, alertas
               return (
                 <tr key={k.id} className="border-b border-token">
                   <td className="py-1.5 pr-3">{k.label}</td>
-                  <td className="py-1.5 pr-3 mono text-right whitespace-nowrap">{k.fmt(k.value)} {k.unit ?? ''}</td>
+                  <td className="py-1.5 pr-3 mono text-right whitespace-nowrap">{k.fmt(k.value).replace(/^-/, '−')} {k.unit ?? ''}</td>
                   <td className="py-1.5 pr-3 mono text-right text-muted whitespace-nowrap">{k.deltaLabel}</td>
                   <td className="py-1.5 text-right text-subtle whitespace-nowrap">{k.asof}{f ? FRESCURA_TXT[f] : ''}</td>
                 </tr>

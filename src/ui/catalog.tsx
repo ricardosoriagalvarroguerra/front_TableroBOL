@@ -9,7 +9,10 @@ import { HISTORY } from '../data/series';
 import { BLOQUEOS_HISTORICO, PARO_TRANSPORTE } from '../data/bloqueosHistorico';
 import { PAIS } from '../pais';
 import { nf, MESES, parseISO } from './format';
-import { RankBars, type Bar, type Serie } from './charts';
+import type { Bar, Serie } from './charts';
+import { DotScale } from '../viz/DotScale';
+import { HeatGrid } from '../viz/HeatGrid';
+import { Scatter } from '../viz/Scatter';
 
 export type Cat =
   | 'Cambiario'
@@ -22,14 +25,17 @@ export type Cat =
   | 'Mercados'
   | 'Región'
   | 'Conflictividad'
-  | 'Proyecciones';
+  | 'Análisis';
 
 export const CATS: Cat[] = [
   'Cambiario', 'Precios', 'Reservas', 'Actividad y social', 'Fiscal y deuda', 'Sector externo',
-  'Commodities', 'Mercados', 'Región', 'Conflictividad', 'Proyecciones',
+  'Commodities', 'Mercados', 'Región', 'Conflictividad', 'Análisis',
 ];
 
 export type Tono = 'up' | 'dn' | '';
+
+export const FORMAS = ['Línea', 'Barras', 'Escala', 'Dispersión', 'Calor', 'Composición'] as const;
+export type Forma = (typeof FORMAS)[number];
 
 export interface ChartDef {
   id: string;
@@ -51,8 +57,10 @@ export interface ChartDef {
     yTickFmt?: (v: number) => string;
     endLabels?: boolean;
   };
-  anual?: { data: Bar[]; nota?: string; signPol?: 'up' | 'down' };
-  custom?: (compact: boolean) => ReactNode;
+  anual?: { data: Bar[]; nota?: string; signPol?: 'up' | 'down'; refs?: { v: number; label: string }[] };
+  /** Gráfico propio (escala, dispersión, calor, composición). */
+  custom?: () => ReactNode;
+  forma: Forma;
   value?: string;
   date?: string;
   delta?: { txt: string; tone: Tono };
@@ -106,11 +114,16 @@ export const matches = (d: ChartDef, q: string) => {
   return terms.every((t) => hay.includes(t));
 };
 
+/** El oficial estuvo fijo en 6,96 desde nov-2011 hasta el 26-jun-2026: se completa hacia atrás hasta `desde`. */
+export function oficialLargo(h: SeriePunto[], desde: string): SeriePunto[] {
+  return h.length && h[0].f > desde && h[0].v === 6.96 ? [{ f: desde, v: 6.96 }, ...h] : h;
+}
+
 const mesCorto = (f: string) => {
   const d = parseISO(f);
   return `${MESES[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}`;
 };
-export const asBarsFromSerie = (pts: SeriePunto[]): Bar[] => pts.map((p, i) => ({ label: mesCorto(p.f), v: p.v, hi: i === pts.length - 1 }));
+export const asBarsFromSerie = (pts: SeriePunto[]): Bar[] => pts.map((p) => ({ label: mesCorto(p.f), v: p.v }));
 
 // Escala de calificación (S&P/Fitch) para graficar la historia como escalones.
 const ESCALA = ['D', 'C', 'CC', 'CCC-', 'CCC', 'CCC+', 'B-', 'B', 'B+', 'BB-', 'BB', 'BB+', 'BBB-', 'BBB', 'BBB+', 'A-', 'A', 'A+', 'AA-', 'AA', 'AA+', 'AAA'];
@@ -125,7 +138,22 @@ function notch(r: string | null | undefined): number | null {
 }
 export const notchLabel = (v: number) => ESCALA[Math.round(v)]?.replace('-', '−') ?? '';
 
-const mediana = (xs: number[]) => {
+/** Serie anual con los años sin dato como hueco (nunca se unen ni se interpolan). */
+function anualConHuecos(h: { periodo: string; valor: number }[]): Bar[] {
+  const out: Bar[] = [];
+  for (const p of h) {
+    const y = parseInt(p.periodo, 10);
+    const prev = out.length ? parseInt(out[out.length - 1].label, 10) : y - 1;
+    for (let a = prev + 1; a < y; a++) out.push({ label: String(a), v: null });
+    out.push({ label: p.periodo, v: p.valor, proj: p.periodo.includes('*') });
+  }
+  return out;
+}
+/** Series nominales o fijas por política: un promedio no dice nada. */
+const SIN_PROMEDIO = new Set(['usdbob_oficial', 'usdbob_paralelo', 'salario_minimo', 'exportaciones', 'embi', 'rin']);
+
+const sgn = (v: number, d = 1) => (v > 0 ? '+' : '') + nf(v, d);
+export const mediana = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   const m = Math.floor(s.length / 2);
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
@@ -152,6 +180,7 @@ export function buildCatalog({ kpis, mercados, externo, region, analisis, hoyISO
     out.push({
       id: 'tc_oficial_paralelo',
       title: 'Dólar oficial y paralelo',
+      forma: 'Línea',
       cat: 'Cambiario',
       kw: 'tipo de cambio tco paralelo p2p dólar comparación unificación',
       unit: 'Bs',
@@ -160,11 +189,9 @@ export function buildCatalog({ kpis, mercados, externo, region, analisis, hoyISO
       pol: 'none',
       serie: {
         series: [
-          { id: 'of', label: 'Oficial (TCO)', data: of.history.filter((p) => p.f >= '2025-01-01'), color: 'var(--fg)' },
-          { id: 'pa', label: 'Paralelo (P2P)', data: pa.history.filter((p) => p.f >= '2025-01-01'), color: 'var(--up)', width: 1.4 },
+          { id: 'of', label: 'Oficial', data: oficialLargo(of.history, pa.history[0].f), color: 'var(--fg)', width: 2 },
+          { id: 'pa', label: 'Paralelo (P2P)', data: pa.history, color: 'var(--c2)', width: 1.6 },
         ],
-        refs: [{ v: 6.96, label: 'fijo 6,96' }],
-        endLabels: true,
       },
       value: `${nf(of.value, 2)} · ${nf(pa.value, 2)}`,
       date: of.asof,
@@ -179,28 +206,33 @@ export function buildCatalog({ kpis, mercados, externo, region, analisis, hoyISO
     if (!cat) continue;
     // exportaciones: la serie mensual es acumulada en el año (diente de sierra); se grafica la anual
     const hist = k.id === 'exportaciones' ? [] : k.history ?? [];
-    const anual = (k.historico ?? []).map((h) => ({ label: h.periodo, v: h.valor, proj: h.periodo.includes('*') }));
+    const anual = anualConHuecos(k.historico ?? []);
+    const llenos = anual.filter((b) => b.v != null && !b.proj).map((b) => b.v as number);
+    const prom = llenos.length >= 5 && !SIN_PROMEDIO.has(k.id) ? llenos.reduce((a, b) => a + b, 0) / llenos.length : null;
     const pol = polarityOf(k.id);
     // sin serie fechada ni serie anual no hay gráfico que mostrar
     if (hist.length < 2 && anual.length < 3) continue;
-    const neg = anual.some((b) => b.v < 0) || hist.some((p) => p.v < 0);
+    const neg = anual.some((b) => (b.v ?? 0) < 0) || hist.some((p) => p.v < 0);
+    // Sólo se colorea si la serie cambia de signo: cuando todo es déficit, el color no informa.
+    const cruza = anual.some((b) => (b.v ?? 0) < 0) && anual.some((b) => (b.v ?? 0) > 0);
     out.push({
       id: k.id,
       title: k.label,
+      forma: hist.length >= 6 && k.id !== 'balanza_saldo' && k.id !== 'ipc_mensual' ? 'Línea' : 'Barras',
       cat,
       kw: `${k.id} ${SIN[k.id] ?? ''}`,
       unit: k.unit,
-      fmt: k.fmt,
+      fmt: (v) => k.fmt(v).replace(/^-/, '−'),
       per: k.periodicidad,
       pol,
       serie: hist.length >= 2 ? {
-        series: [{ id: k.id, label: k.label, data: k.id === 'usdbob_oficial' || k.id === 'usdbob_paralelo' || k.id === 'brecha' ? hist.filter((p) => p.f >= '2024-06-01') : hist }],
+        series: [{ id: k.id, label: k.label, data: hist }],
         asBars: k.id === 'balanza_saldo' || k.id === 'ipc_mensual',
         zero: neg,
         refs: k.id === 'usdbob_oficial' ? [{ v: 6.96, label: 'fijo 6,96' }] : undefined,
       } : undefined,
-      anual: anual.length >= 3 ? { data: anual, nota: k.historicoNota, signPol: neg && pol !== 'none' ? (pol as 'up' | 'down') : undefined } : undefined,
-      value: `${k.fmt(k.value)}${k.unit ? ' ' + k.unit : ''}`,
+      anual: anual.length >= 3 ? { data: anual, nota: k.historicoNota, signPol: cruza && pol !== 'none' ? (pol as 'up' | 'down') : undefined, refs: prom != null ? [{ v: prom, label: `prom. ${nf(prom, Math.abs(prom) >= 100 ? 0 : 1)}` }] : undefined } : undefined,
+      value: `${k.fmt(k.value).replace(/^-/, '−')}${k.unit ? ' ' + k.unit : ''}`,
       date: k.asof,
       delta: { txt: k.deltaLabel, tone: toneOf(k.id, k.delta) },
       source: k.source,
@@ -214,12 +246,13 @@ export function buildCatalog({ kpis, mercados, externo, region, analisis, hoyISO
   out.push({
     id: 'rin_composicion',
     title: 'Composición de las reservas',
+    forma: 'Composición',
     cat: 'Reservas',
     kw: 'rin reservas oro divisas deg composición',
     unit: '%',
     fmt: (v) => nf(v, 0),
     pol: 'none',
-    custom: (compact) => <Composicion parts={[{ l: 'Oro', v: rz.oro }, { l: 'Divisas', v: rz.divisas }, { l: 'DEG y FMI', v: rz.deg }]} compact={compact} />,
+    custom: () => <Composicion parts={[{ l: 'Oro', v: rz.oro }, { l: 'Divisas', v: rz.divisas }, { l: 'DEG y FMI', v: rz.deg }]} />,
     value: `oro ${nf(rz.oro, 0)}%`,
     date: by['rin']?.asof,
     source: 'BCB · RIN',
@@ -234,6 +267,7 @@ export function buildCatalog({ kpis, mercados, externo, region, analisis, hoyISO
     out.push({
       id: `com_${c.id}`,
       title: c.label,
+      forma: 'Línea',
       cat: 'Commodities',
       kw: `commodity precio exportación ${c.id} ${c.label} materias primas minería`,
       unit: c.unit,
@@ -254,12 +288,13 @@ export function buildCatalog({ kpis, mercados, externo, region, analisis, hoyISO
   out.push({
     id: 'servicio_deuda',
     title: 'Servicio de la deuda externa',
+    forma: 'Barras',
     cat: 'Fiscal y deuda',
     kw: 'servicio deuda externa pagos amortización intereses vencimientos',
     unit: 'M USD',
     fmt: (v) => nf(v, 0),
     pol: 'down',
-    anual: { data: [{ label: '2026', v: sv.y2026 ?? 0 }, { label: '2027', v: sv.y2027 ?? 0, hi: true }, { label: '2028', v: sv.y2028 ?? 0 }] },
+    anual: { data: [{ label: '2026', v: sv.y2026 ?? 0 }, { label: '2027', v: sv.y2027 ?? 0 }, { label: '2028', v: sv.y2028 ?? 0 }] },
     value: `${nf(sv.y2027 ?? 0, 0)} M USD en 2027`,
     date: 'proyección BCB',
     source: sv.source,
@@ -273,13 +308,14 @@ export function buildCatalog({ kpis, mercados, externo, region, analisis, hoyISO
     out.push({
       id: 'bonos',
       title: 'Precio de los bonos soberanos',
+      forma: 'Línea',
       cat: 'Mercados',
       kw: 'bonos soberanos bol28 bol31 precio eurobonos deuda mercado',
       unit: 'USD por 100',
       fmt: (v) => nf(v, 1),
       per: 'mensual',
       pol: 'up',
-      serie: { series: [{ id: 'b28', label: 'BOL 2028', data: b28 }, ...(b31.length >= 2 ? [{ id: 'b31', label: 'BOL 2031', data: b31, color: 'var(--up)' }] : [])] },
+      serie: { series: [{ id: 'b28', label: 'BOL 2028', data: b28 }, ...(b31.length >= 2 ? [{ id: 'b31', label: 'BOL 2031', data: b31, color: 'var(--c2)' }] : [])] },
       value: mercados.bonos.map((b) => nf(b.price, 1)).join(' · '),
       date: b28[b28.length - 1]?.f.split('-').reverse().slice(0, 2).join('/'),
       source: 'Cotizaciones públicas (último dato verificado)',
@@ -293,6 +329,7 @@ export function buildCatalog({ kpis, mercados, externo, region, analisis, hoyISO
     out.push({
       id: 'calificaciones',
       title: 'Calificación soberana',
+      forma: 'Línea',
       cat: 'Mercados',
       kw: 'calificación rating soberano s&p moodys fitch crédito',
       fmt: notchLabel,
@@ -301,11 +338,12 @@ export function buildCatalog({ kpis, mercados, externo, region, analisis, hoyISO
       serie: {
         series: [
           { id: 'sp', label: 'S&P', data: mk('sp'), step: true },
-          { id: 'moodys', label: 'Moody’s (equiv.)', data: mk('moodys'), step: true, color: 'var(--up)', width: 1.4 },
-          { id: 'fitch', label: 'Fitch', data: mk('fitch'), step: true, color: 'var(--fg-3)', dash: true, width: 1.4 },
+          { id: 'moodys', label: 'Moody’s (equiv.)', data: mk('moodys'), step: true, color: 'var(--c2)', width: 1.6 },
+          { id: 'fitch', label: 'Fitch', data: mk('fitch'), step: true, color: 'var(--c3)', width: 1.6 },
         ],
         yDomain: [1, 11],
         yTickFmt: notchLabel,
+        endLabels: true,
       },
       value: mercados.ratings.map((r) => r.rating).join(' · '),
       date: 'fin de año',
@@ -333,6 +371,7 @@ export function buildCatalog({ kpis, mercados, externo, region, analisis, hoyISO
     out.push({
       id: `reg_${ind.id}`,
       title: `${ind.label} · región`,
+      forma: 'Línea',
       cat: 'Región',
       kw: `región sudamérica comparación países fmi weo ${ind.label} ${region.paises.map((p) => p.nombre).join(' ')}`,
       unit: ind.unidad,
@@ -343,7 +382,7 @@ export function buildCatalog({ kpis, mercados, externo, region, analisis, hoyISO
         series: [
           ...others.map((o) => ({ id: o.iso, label: o.nombre, data: toS(datos[o.iso] ?? []), faint: true })),
           { id: 'med', label: 'Mediana', data: med, color: 'var(--fg-3)', dash: true, width: 1.3 },
-          { id: PAIS.hermano.iso, label: PAIS.hermano.nombre, data: toS(datos[PAIS.hermano.iso] ?? []), color: 'var(--up)', width: 1.4 },
+          { id: PAIS.hermano.iso, label: PAIS.hermano.nombre, data: toS(datos[PAIS.hermano.iso] ?? []), color: 'var(--c2)', width: 1.6 },
           { id: PAIS.iso, label: PAIS.nombre, data: toS(propio), color: 'var(--fg)', width: 2 },
         ],
         shade: proj0 ? { from: `${proj0 - 1}-12-31`, label: 'proyección FMI' } : undefined,
@@ -363,6 +402,7 @@ export function buildCatalog({ kpis, mercados, externo, region, analisis, hoyISO
     out.push({
       id: 'bloqueos_diarios',
       title: 'Puntos de bloqueo por día',
+      forma: 'Línea',
       cat: 'Conflictividad',
       kw: 'bloqueos conflictos abc carreteras protestas cochabamba la paz santa cruz',
       unit: 'puntos',
@@ -371,100 +411,161 @@ export function buildCatalog({ kpis, mercados, externo, region, analisis, hoyISO
       pol: 'down',
       serie: {
         series: [
-          { id: 'cb', label: 'Cochabamba', data: pick('cochabamba'), color: 'var(--fg-3)', width: 1.1, faint: true },
-          { id: 'lp', label: 'La Paz', data: pick('lapaz'), color: 'var(--fg-3)', width: 1.1, dash: true, faint: true },
-          { id: 'tot', label: 'Total', data: pick('total'), color: 'var(--dn)', width: 2 },
-          { id: 'paro', label: 'Paro del transporte (nov–dic)', data: PARO_TRANSPORTE.map((p) => ({ f: p.f, v: p.total })), color: 'var(--dn)', width: 2 },
+          { id: 'cb', label: 'Cochabamba', data: pick('cochabamba'), color: 'var(--c2)', width: 1.4 },
+          { id: 'lp', label: 'La Paz', data: pick('lapaz'), color: 'var(--c3)', width: 1.4 },
+          { id: 'tot', label: 'Total', data: [...pick('total'), ...PARO_TRANSPORTE.map((p) => ({ f: p.f, v: p.total }))], color: 'var(--fg)', width: 2, corte: 40 },
         ],
       },
       value: `pico ${nf(Math.max(...bh.map((d) => d.total)), 0)}`,
       date: 'abr–jun y nov–dic 2026',
       source: 'ABC · transitabilidad RVF (vía prensa)',
-      def: 'Puntos de bloqueo en la Red Vial Fundamental reportados por la ABC; los días sin reporte se interpolan.',
+      def: 'Puntos de bloqueo en la Red Vial Fundamental reportados por la ABC; los días sin reporte de abril–junio se interpolan. El segundo tramo es el paro del transporte de fin de noviembre.',
     });
   }
 
-  // Proyecciones (consenso)
+  // Región: posición fiscal y panorama de todos los indicadores
+  const val = (ind: string, iso: string, a: number) => region.datos[ind]?.[iso]?.find((p) => p.anio === a)?.valor ?? null;
+  const anioR = Math.max(0, ...(region.datos.NGDP_RPCH?.[PAIS.iso] ?? []).filter((p) => p.anio <= 2026).map((p) => p.anio));
+  if (anioR && region.datos.GGXCNL_NGDP && region.datos.GGXWDG_NGDP) {
+    const pts = region.paises.flatMap((p) => {
+      const x = val('GGXCNL_NGDP', p.iso, anioR);
+      const y = val('GGXWDG_NGDP', p.iso, anioR);
+      return x != null && y != null ? [{ id: p.iso, label: p.nombre, x, y, strong: p.iso === PAIS.iso }] : [];
+    });
+    out.push({
+      id: 'region_fiscal', title: 'Déficit y deuda en la región', cat: 'Región', forma: 'Dispersión',
+      kw: 'déficit fiscal deuda pública comparación países sudamérica dispersión', unit: '% PIB', fmt: (v) => nf(v, 1), pol: 'none',
+      custom: () => (
+        <Scatter points={pts} xLabel="resultado fiscal, % PIB" yLabel="deuda, % PIB" xFmt={(v) => sgn(v)} yFmt={(v) => `${nf(v, 1)}%`}
+          xRef={mediana(pts.map((p) => p.x))} yRef={mediana(pts.map((p) => p.y))}
+          corners={['más deuda y déficit', 'más deuda, menos déficit', 'menos deuda, más déficit', 'más holgura']} />
+      ),
+      date: `${anioR} (proy.)`, source: region.vintage ?? 'FMI · WEO',
+      def: 'Resultado fiscal y deuda bruta del gobierno, % del PIB. Las cruces marcan la mediana de los nueve países.',
+    });
+    out.push({
+      id: 'region_panorama', title: 'Panorama regional', cat: 'Región', forma: 'Calor',
+      kw: 'panorama comparación países sudamérica mapa de calor', fmt: (v) => nf(v, 1), pol: 'none',
+      custom: () => <RegionPanorama data={region} anio={anioR} />,
+      date: `${anioR} (proy.)`, source: region.vintage ?? 'FMI · WEO',
+      def: 'Color según la distancia a la mediana de los nueve países: azul favorable, naranja desfavorable.',
+    });
+  }
+
+  // Hoy frente a su historia: desvíos del promedio 2015–2025
+  const sig = kpis.flatMap((k) => {
+    const h = (k.historico ?? []).filter((p) => !p.periodo.includes('*'));
+    const hoy = k.historico?.[k.historico.length - 1];
+    if (h.length < 6 || !hoy || ['usdbob_oficial', 'usdbob_paralelo', 'salario_minimo', 'exportaciones', 'balanza_saldo'].includes(k.id)) return [];
+    const vs = h.map((p) => p.valor);
+    const m = vs.reduce((a, b) => a + b, 0) / vs.length;
+    const sd = Math.sqrt(vs.reduce((a, b) => a + (b - m) ** 2, 0) / vs.length);
+    return sd > 0 ? [{ k, hoy, z: (hoy.valor - m) / sd, m, desde: h[0].periodo }] : [];
+  });
+  if (sig.length >= 4) {
+    out.push({
+      id: 'hoy_vs_historia', title: 'Hoy frente a su historia', cat: 'Análisis', forma: 'Escala',
+      kw: 'desvíos estándar histórico comparación promedio', unit: 'σ', fmt: (v) => sgn(v), pol: 'none',
+      custom: () => (
+        <DotScale domain={[-3, 3]} ticks={[-2, -1, 0, 1, 2]} fmt={(v) => sgn(v, 0)} band={{ from: -1, to: 1 }} cuts={[{ value: 0 }]}
+          rows={[...sig].sort((a, b) => b.z - a.z).map(({ k, hoy, z, m, desde }) => {
+            const pol = polarityOf(k.id);
+            return {
+              label: k.label, value: Math.max(-3, Math.min(3, z)), display: `${sgn(z)} σ`,
+              tone: Math.abs(z) < 1 || pol === 'none' ? ('ink' as const) : (pol === 'up') === z > 0 ? ('up' as const) : ('dn' as const),
+              note: `${hoy.periodo}: ${k.fmt(hoy.valor)}${k.unit ? ' ' + k.unit : ''} · promedio ${nf(m, 1)} desde ${desde}`,
+            };
+          })} />
+      ),
+      date: analisis.asof, source: 'Cálculo del tablero con las series anuales',
+      def: 'Distancia del último dato al promedio 2015–2025 de cada serie, en desvíos estándar. Más allá de ±1 es inusual.',
+    });
+  }
+
+  out.push({
+    id: 'semaforo', title: 'Semáforo macro', cat: 'Análisis', forma: 'Escala',
+    kw: 'semáforo diagnóstico puntaje dimensiones', fmt: (v) => nf(v, 0), pol: 'none',
+    custom: () => (
+      <DotScale domain={[1, 5]} fmt={(v) => String(v)} ticks={[1, 2, 3, 4, 5]}
+        rows={analisis.semaforo.map((s) => ({ label: s.dimension, value: s.score, display: `${s.score}/5 ${s.tendencia === 'mejora' ? '↑' : s.tendencia === 'empeora' ? '↓' : '→'}`, tone: s.estado === 'pos' ? ('up' as const) : s.estado === 'neg' ? ('dn' as const) : ('ink' as const), note: s.ancla }))} />
+    ),
+    date: analisis.asof, source: 'Lectura del tablero', def: 'Puntaje de 1 (frágil) a 5 (sólido) por dimensión; la flecha es la tendencia.',
+  });
+
+  // Proyecciones: el punto es 2026 y el anillo hueco, 2027
   const pr = analisis.proyecciones ?? [];
-  const pib26 = pr.filter((p) => p.pib2026 != null);
-  if (pib26.length >= 2) {
+  const proy = (id: string, title: string, kw: string, a: 'pib2026' | 'ipc2026', b: 'pib2027' | 'ipc2027', def: string) => {
+    const filas = pr.filter((p) => p[a] != null || p[b] != null);
+    const vs = filas.flatMap((p) => [p[a], p[b]]).filter((v): v is number => v != null);
+    if (filas.length < 2) return;
+    const [lo, hi] = [Math.min(0, ...vs), Math.max(0, ...vs)];
+    const m = (hi - lo) * 0.08;
+    const v26 = filas.map((p) => p[a]).filter((v): v is number => v != null);
     out.push({
-      id: 'proy_pib',
-      title: 'Proyecciones del PIB 2026 y 2027',
-      cat: 'Proyecciones',
-      kw: 'proyecciones pronóstico pib crecimiento fmi banco mundial cepal bcb consenso',
-      unit: '%',
-      fmt: (v) => nf(v, 1),
-      pol: 'up',
-      custom: (compact) => (
-        <RankBars
-          compact={compact}
-          rows={pr.filter((p) => p.pib2026 != null).map((p) => ({ label: p.fuente.replace(' - WEO', '').replace(' · WEO', ''), v: p.pib2026 as number, mark: p.fuente.startsWith('FMI') ? 'self' : undefined }))}
-          fmt={(v) => nf(v, 1)}
-        />
+      id, title, cat: 'Análisis', forma: 'Escala', kw, unit: '%', fmt: (v) => nf(v, 1), pol: a === 'pib2026' ? 'up' : 'down',
+      custom: () => (
+        <DotScale domain={[lo < 0 ? lo - m : 0, hi + m]} fmt={(v) => `${nf(v, 1)}%`} cuts={lo < 0 ? [{ value: 0 }] : []}
+          rows={filas.map((p) => ({ label: p.fuente, value: p[a], ref: p[b], refLabel: '2027', tone: a === 'pib2026' && (p[a] ?? 0) < 0 ? ('dn' as const) : ('ink' as const), note: p.fecha }))} />
       ),
-      value: `${nf(Math.min(...pib26.map((p) => p.pib2026 as number)), 1)} a ${nf(Math.max(...pib26.map((p) => p.pib2026 as number)), 1)}%`,
-      date: analisis.asof,
-      source: pr.map((p) => p.fuente).join(' · '),
-      def: 'Crecimiento real proyectado para 2026 por cada fuente (la del FMI en tinta).',
+      value: v26.length ? `${nf(Math.min(...v26), 1)} a ${nf(Math.max(...v26), 1)}%` : undefined,
+      date: analisis.asof, source: filas.map((p) => p.fuente).join(' · '), def,
     });
-  }
-  const ipc26 = pr.filter((p) => p.ipc2026 != null || p.ipc2027 != null);
-  if (ipc26.length >= 2) {
-    out.push({
-      id: 'proy_ipc',
-      title: 'Proyecciones de inflación',
-      cat: 'Proyecciones',
-      kw: 'proyecciones inflación ipc pronóstico 2026 2027',
-      unit: '%',
-      fmt: (v) => nf(v, 1),
-      pol: 'down',
-      custom: (compact) => (
-        <RankBars compact={compact} rows={ipc26.map((p) => ({ label: `${p.fuente.replace(' - WEO', '')} ${p.ipc2026 != null ? '26' : '27'}`, v: (p.ipc2026 ?? p.ipc2027) as number }))} fmt={(v) => nf(v, 1)} />
-      ),
-      value: ipc26.map((p) => nf((p.ipc2026 ?? p.ipc2027) as number, 1)).join(' · ') + ' %',
-      date: analisis.asof,
-      source: ipc26.map((p) => p.fuente).join(' · '),
-      def: 'Inflación proyectada por fuente (fin de 2026; si no hay, 2027).',
-    });
-  }
+  };
+  proy('proy_pib', 'PIB 2026 y 2027 según cada fuente', 'proyecciones pronóstico pib crecimiento fmi banco mundial cepal bcb consenso', 'pib2026', 'pib2027', 'Crecimiento real proyectado: el punto es 2026 y el anillo hueco, 2027.');
+  proy('proy_ipc', 'Inflación 2026 y 2027 según cada fuente', 'proyecciones inflación ipc pronóstico', 'ipc2026', 'ipc2027', 'Inflación proyectada a fin de año: el punto es 2026 y el anillo hueco, 2027.');
+
   const esc = analisis.escenarios ?? [];
   if (esc.length) {
     out.push({
-      id: 'escenarios',
-      title: 'Escenarios 2027',
-      cat: 'Proyecciones',
-      kw: 'escenarios probabilidad riesgo base optimista 2027',
-      unit: '%',
-      fmt: (v) => `${nf(v, 0)}%`,
-      pol: 'none',
-      custom: (compact) => <RankBars compact={compact} rows={esc.map((e) => ({ label: e.nombre, v: e.probabilidad, mark: e.id === 'base' ? 'self' : e.id === 'optimista' ? 'peer' : undefined }))} fmt={(v) => `${nf(v, 0)}%`} />,
-      value: esc.map((e) => `${e.probabilidad}%`).join(' · '),
-      date: analisis.asof,
-      source: 'Lectura del tablero',
-      def: 'Probabilidad subjetiva de cada escenario para 2027.',
+      id: 'escenarios', title: 'Escenarios 2027', cat: 'Análisis', forma: 'Escala',
+      kw: 'escenarios probabilidad riesgo base optimista 2027', unit: '%', fmt: (v) => `${nf(v, 1)}%`, pol: 'none',
+      custom: () => (
+        <DotScale domain={[-5, 2]} fmt={(v) => `${nf(v, 1)}%`} cuts={[{ value: 0 }]}
+          rows={esc.map((e) => ({ label: `${e.nombre} · ${e.probabilidad}%`, value: e.pib2027, display: `PIB ${e.pib2027 != null ? nf(e.pib2027, 1) + '%' : 's/d'}`, tone: e.id === 'riesgo' ? ('dn' as const) : e.id === 'optimista' ? ('up' as const) : ('ink' as const), note: `inflación ${e.ipc2027 != null ? nf(e.ipc2027, 0) + '%' : 's/d'}` }))} />
+      ),
+      date: analisis.asof, source: 'Lectura del tablero', def: 'PIB 2027 de cada escenario; el porcentaje junto al nombre es la probabilidad subjetiva del tablero.',
     });
   }
 
   return out;
 }
 
+const CORTO: Record<string, string> = { NGDP_RPCH: 'PIB', PCPIEPCH: 'Inflación', GGXWDG_NGDP: 'Deuda', GGXCNL_NGDP: 'Fiscal', BCA_NGDPD: 'Cta. cte.', LUR: 'Desempleo' };
+
+/** Todos los indicadores de los nueve países en un año; el color mide la distancia a la mediana. */
+export function RegionPanorama({ data, anio }: { data: RegionData; anio: number }) {
+  const cols = data.indicadores.map((i) => ({ id: i.id, label: CORTO[i.id] ?? i.label, polarity: i.polaridad }));
+  const celda = (ind: string, iso: string) => data.datos[ind]?.[iso]?.find((p) => p.anio === anio)?.valor ?? null;
+  // Distancia robusta (mediana y desvío absoluto mediano): un país extremo no tapa a los demás.
+  const est = Object.fromEntries(cols.map((c) => {
+    const v = data.paises.map((p) => celda(c.id, p.iso)).filter((x): x is number => x != null);
+    if (!v.length) return [c.id, { m: 0, s: 1 }];
+    const m = mediana(v);
+    return [c.id, { m, s: mediana(v.map((x) => Math.abs(x - m))) * 1.4826 || 1 }];
+  }));
+  const rows = [...data.paises].sort((a, b) => Number(b.iso === PAIS.iso) - Number(a.iso === PAIS.iso)).map((p) => ({
+    id: p.iso, label: p.nombre, strong: p.iso === PAIS.iso,
+    cells: Object.fromEntries(cols.map((c) => { const v = celda(c.id, p.iso); return [c.id, { v, z: v != null ? (v - est[c.id].m) / est[c.id].s : null }]; })),
+  }));
+  return <HeatGrid cols={cols} rows={rows} fmt={(v) => nf(v, 1)} />;
+}
+
 /** Barra apilada simple: participación de cada parte. */
-export function Composicion({ parts, compact }: { parts: { l: string; v: number }[]; compact?: boolean }) {
+export function Composicion({ parts }: { parts: { l: string; v: number }[] }) {
   const tot = parts.reduce((a, p) => a + p.v, 0) || 1;
-  const colors = ['var(--fg)', 'var(--up)', 'var(--axis)'];
+  const colors = ['var(--fg)', 'var(--c2)', 'var(--axis-cur)'];
   return (
-    <div className="fill" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: compact ? 8 : 14 }}>
-      <div style={{ display: 'flex', height: compact ? 14 : 22, borderRadius: 4, overflow: 'hidden' }}>
+    <div className="absolute inset-0" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ display: 'flex', height: 18, gap: 2, flex: 'none' }}>
         {parts.map((p, i) => (
-          <span key={p.l} style={{ width: `${(p.v / tot) * 100}%`, background: colors[i % 3] }} title={`${p.l} ${p.v}%`} />
+          <span key={p.l} style={{ width: `${(p.v / tot) * 100}%`, background: colors[i % 3], borderRadius: 3 }} title={`${p.l} ${nf(p.v, 0)}%`} />
         ))}
       </div>
-      <div className="key" style={{ fontSize: compact ? 11 : 13 }}>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] muted">
         {parts.map((p, i) => (
-          <span key={p.l}>
-            <i className="b" style={{ background: colors[i % 3] }} />
-            {p.l} <b style={{ color: 'var(--fg)', fontWeight: 600 }}>{nf(p.v, 0)}%</b>
+          <span key={p.l} className="inline-flex items-center gap-1.5">
+            <i style={{ width: 9, height: 9, borderRadius: 2, background: colors[i % 3], display: 'inline-block' }} />
+            {p.l} <b className="num" style={{ color: 'var(--fg)', fontWeight: 600 }}>{nf(p.v, 0)}%</b>
           </span>
         ))}
       </div>
