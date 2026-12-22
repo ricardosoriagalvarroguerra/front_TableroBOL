@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { BarChart, TimeChart, type Serie } from './charts';
 import { asBarsFromSerie, type ChartDef } from './catalog';
 import { nf, parseISO } from './format';
+import { Legend } from '../viz/Frame';
 import type { SeriePunto } from '../types';
 
 export type Vista = 'serie' | 'anual' | 'custom';
@@ -40,18 +41,17 @@ export function mainSerie(d: ChartDef, series: Serie[]): Serie | undefined {
   return series.find((s) => s.id === d.id) ?? series.find((s) => !s.faint && (!s.color || s.color === 'var(--fg)')) ?? series.find((s) => !s.faint) ?? series[0];
 }
 
-/** Cuerpo del gráfico (miniatura o vista grande). */
-export function ChartBody({ def, vista, meses, compact }: { def: ChartDef; vista: Vista; meses?: number; compact?: boolean }) {
-  if (vista === 'custom' && def.custom) return <>{def.custom(!!compact)}</>;
+/** Cuerpo del gráfico: el mismo en la pestaña, la biblioteca y el visor. */
+export function ChartBody({ def, vista = defaultVista(def), meses }: { def: ChartDef; vista?: Vista; meses?: number }) {
+  if (vista === 'custom' && def.custom) return <>{def.custom()}</>;
   if (vista === 'anual' && def.anual) {
     return (
       <BarChart
         data={def.anual.data}
         fmt={def.fmt}
-        unit={def.unit}
-        compact={compact}
         signPol={def.anual.signPol}
-        showValues={def.anual.data.length <= 14}
+        refs={def.anual.refs}
+        showValues={def.anual.data.length <= 3}
       />
     );
   }
@@ -64,10 +64,7 @@ export function ChartBody({ def, vista, meses, compact }: { def: ChartDef; vista
         <BarChart
           data={asBarsFromSerie(m?.data ?? [])}
           fmt={def.fmt}
-          unit={def.unit}
-          compact={compact}
-          signPol={neg && def.pol !== 'none' ? (def.pol as 'up' | 'down') : undefined}
-          showValues={(m?.data.length ?? 0) <= 14}
+          signPol={neg && def.pol === 'up' ? (def.pol as 'up' | 'down') : undefined}
         />
       );
     }
@@ -83,16 +80,23 @@ export function ChartBody({ def, vista, meses, compact }: { def: ChartDef; vista
         yDomain={def.serie.yDomain}
         yTickFmt={def.serie.yTickFmt}
         endLabels={def.serie.endLabels}
-        compact={compact}
       />
     );
   }
   return null;
 }
 
+/** Leyenda de las series protagonistas (las de contexto van juntas en gris). */
+export function Leyenda({ series }: { series: Serie[] }) {
+  const tinta = (s: Serie) => Number((s.color ?? 'var(--fg)') === 'var(--fg)');
+  const items = [...series].filter((s) => !s.faint).sort((a, b) => tinta(b) - tinta(a)).map((s) => ({ name: s.label, color: s.color ?? 'var(--fg)', dash: s.dash }));
+  if (series.some((s) => s.faint)) items.push({ name: 'resto', color: 'var(--axis)', dash: undefined });
+  return <Legend items={items} />;
+}
+
 function csvDe(def: ChartDef, vista: Vista, series: Serie[]): string | null {
   const esc = (s: string) => (/[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
-  const n = (v: number | undefined) => (v == null ? '' : String(v));
+  const n = (v: number | null | undefined) => (v == null ? '' : String(v));
   if (vista === 'anual' && def.anual) {
     return ['periodo;valor', ...def.anual.data.map((b) => `${esc(b.label)};${n(b.v)}`)].join('\n');
   }
@@ -161,7 +165,7 @@ export function Viewer({ list, id, onClose, onNav }: ViewerProps) {
     let desde = '';
     let hasta = '';
     if (vista === 'anual' && def.anual) {
-      vals = def.anual.data.map((b) => b.v);
+      vals = def.anual.data.map((b) => b.v).filter((v): v is number => v != null);
       desde = def.anual.data[0]?.label ?? '';
       hasta = def.anual.data[def.anual.data.length - 1]?.label ?? '';
     } else if (vista === 'serie' && def.serie) {
@@ -196,7 +200,7 @@ export function Viewer({ list, id, onClose, onNav }: ViewerProps) {
       <div className="sheet fade-up" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-h">
           <div className="min-w-0">
-            <div className="lbl">{def.cat}</div>
+            <div className="lbl">{def.cat} · {def.forma.toLowerCase()}</div>
             <h3 className="ell">{def.title}</h3>
             <div className="mt-1 flex flex-wrap items-baseline gap-x-3 text-[13px]">
               {def.value && <span className="num text-[15px] font-semibold">{def.value}</span>}
@@ -235,17 +239,7 @@ export function Viewer({ list, id, onClose, onNav }: ViewerProps) {
         </div>
         <div className="sheet-b">
           <div className="flex flex-col min-h-0 tall">
-            {leyenda && (
-              <div className="key mb-2">
-                {def.serie!.series.filter((s) => !s.faint).map((s) => (
-                  <span key={s.id}>
-                    <i className={s.dash ? 'd' : ''} style={s.dash ? { borderTopColor: s.color ?? 'var(--fg)' } : { background: s.color ?? 'var(--fg)' }} />
-                    {s.label}
-                  </span>
-                ))}
-                {def.serie!.series.some((s) => s.faint) && <span><i style={{ background: 'var(--axis)' }} />resto de países</span>}
-              </div>
-            )}
+            {leyenda && <div className="mb-2"><Leyenda series={def.serie!.series} /></div>}
             {vista === 'anual' && def.anual?.nota && <div className="muted text-[12px] mb-2">{def.anual.nota}</div>}
             <div className="relative flex-1 min-h-0">
               <ChartBody def={def} vista={vista} meses={meses} />

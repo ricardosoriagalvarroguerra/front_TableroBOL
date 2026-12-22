@@ -5,18 +5,24 @@ consolida, en una sola vista, las señales relevantes para decisiones
 financieras, institucionales y de planificación.
 
 Implementación del **frontend** en **React 18 + TypeScript + Vite + Tailwind CSS**.
-Sistema de diseño «tinta sobre papel» (v1.0): tipografía Archivo, fondo claro u oscuro,
-bloques sin cajas separados por aire y una línea fina, etiquetas cortas en mayúscula y color
-sólo donde cambia el dato (**azul = mejora**, **naranja = empeora**).
+Sistema de diseño «tinta sobre papel» (v1.1): tipografía Archivo, fondo claro u oscuro, paneles
+sin cajas (un título y una línea fina) y color sólo donde cambia el dato (**azul = mejora**,
+**naranja = empeora**).
 
-**Una pantalla por pestaña, sin scroll de página:** cada pestaña es una grilla de 12 columnas
-que llena el alto de la ventana; los gráficos se adaptan a su bloque y las listas muestran sólo
-las filas que entran. En pantallas chicas (< 1024 px de ancho o < 620 px de alto) vuelve al
-scroll normal. Todo gráfico se amplía en un visor común (rango, vista serie/anual, estadísticas,
-CSV) y la pestaña **Biblioteca de gráficos** reúne el catálogo completo con búsqueda.
+**Cada pestaña abre con una conclusión** de una frase, calculada con los datos vigentes, y llena la
+ventana sin scroll; las listas muestran sólo las filas que entran («+N» indica cuántas quedan). En
+pantallas chicas (< 1100 px de ancho o < 600 px de alto) los paneles se apilan. Todo gráfico se
+amplía en un visor común (rango, vista serie/anual, estadísticas, CSV) y la **Biblioteca de
+gráficos** reúne el catálogo completo con búsqueda.
+
+Reglas de los gráficos: un solo eje por gráfico, líneas rectas entre datos observados (nunca
+suavizadas), huecos donde falta el dato y cada punto anual sobre su propio año.
 
 ## Estado del proyecto
 
+- [x] **v1.1, más minimalista** — conclusión por pestaña, pestañas nuevas **Precios y actividad**,
+  **Fiscal y deuda** e **Histórico** (15 series 2015→hoy en una pantalla), «hoy frente a su
+  historia» y proyecciones por fuente en Análisis, dispersión déficit–deuda y panorama regional.
 - [x] **Datos al 8-dic-2026** — TCO 12,10 y P2P, IPC de noviembre, RIN al 13-nov, EMBI diario,
   comercio ene–oct, commodities, acuerdo técnico con el FMI, paro del transporte por el diésel,
   37 noticias reales y agenda 8-dic → 12-ene (procedencia en [`docs/SOURCES.md`](docs/SOURCES.md)).
@@ -62,18 +68,21 @@ origen («BDR en vivo» / «datos embebidos») y la fecha de corte.
 
 | Pestaña | Qué muestra |
 |---|---|
-| Resumen | 8 indicadores clave, lectura del día, semáforo, tipo de cambio 6 meses, alertas, noticias y agenda. |
-| Análisis | Indicadores derivados, proyecciones de consenso, escenarios 2027, PIB e inflación (FMI), riesgos y oportunidades. |
-| Cambiario | TCO y paralelo (1M–Máx), brecha desde el régimen flexible, composición de la RIN y cronología. |
-| Externo y deuda | Saldo comercial mensual, precios de exportación, deuda externa, servicio de la deuda, combustibles y FMI. |
-| Mercados | EMBI (3M–Máx), calificaciones a fin de año, bonos soberanos. |
-| Región | Ranking y trayectoria de Bolivia frente a 8 países (FMI, WEO). |
-| Conflictividad | Mapa (balotaje, localidades, municipal, bloqueos), bloqueos por día y episodios recientes. |
-| Biblioteca de gráficos | Todos los gráficos del tablero: búsqueda por texto, filtro por categoría y visor a pantalla completa. |
+| Resumen `1` | Tesis del día, 7 indicadores, dólar oficial y paralelo, reservas 2015→hoy, semáforo, lectura, noticias y agenda. |
+| Cambiario `2` | Oficial y paralelo (3M–Todo), brecha, reservas en meses de importación, composición de la RIN y cronología del régimen. |
+| Precios y actividad `3` | Inflación desde 2018, mensual, PIB, pobreza, desempleo y salario mínimo. |
+| Fiscal y deuda `4` | Resultado fiscal, deuda pública y externa, servicio 2026–2028, déficit y deuda en la región, FMI y combustibles. |
+| Externo `5` | Exportaciones, saldo mensual, cuenta corriente, gas y precios de exportación. |
+| Mercados `6` | EMBI diario y a fin de año, calificaciones desde 2015 y bonos soberanos. |
+| Región `7` | Ranking por año, trayectoria, panorama por indicador y déficit–deuda frente a 8 países (FMI, WEO). |
+| Conflictividad `8` | Mapa (balotaje, localidades, municipal, bloqueos), bloqueos por día y episodios recientes. |
+| Análisis `9` | Derivados, hoy frente a su historia, PIB e inflación según cada fuente, escenarios 2027, riesgos y oportunidades. |
+| Histórico `H` | Las 15 series anuales 2015→hoy, una al lado de la otra. |
+| Biblioteca de gráficos `0` | Todo el catálogo: búsqueda por texto, filtro por tema y por forma, visor a pantalla completa. |
 
 ## Atajos de teclado
 
-- `1`–`8` — cambiar de pestaña
+- `1`–`9`, `H`, `0` — cambiar de pestaña
 - `N` — nota ejecutiva
 - `/` — ir a la Biblioteca y buscar
 - `D` — alternar modo claro/oscuro
@@ -105,12 +114,13 @@ src/
 ├── index.css                 # tokens del sistema de diseño + layout sin scroll
 ├── data/                     # snapshot embebido (fuente del seed de la BDR)
 ├── ui/
-│   ├── charts.tsx            # TimeChart, BarChart, RankBars, Spark (D3, se adaptan al bloque)
+│   ├── ui.tsx                # TabGrid, Panel, Lead, KpiTile, StatTile
+│   ├── charts.tsx            # TimeChart, BarChart, RankBars, Sparkline (D3, se adaptan al panel)
 │   ├── catalog.tsx           # catálogo de gráficos (Biblioteca + visor)
 │   ├── Viewer.tsx            # visor a pantalla completa
 │   ├── Biblioteca.tsx        # búsqueda + galería
-│   ├── blocks.tsx            # Blk, KpiTile, FitList
-│   └── tabs/                 # una vista por pestaña
+│   └── tabs/                 # una vista por pestaña (common.tsx: panel de gráfico, listas)
+├── viz/                      # piezas de gráfico: barras, puntos en escala, calor, dispersión
 └── components/
     ├── BoliviaMap.tsx        # 9 departamentos reales; bloqueos proyectados desde lon/lat
     └── overlays/             # NewsModal, BloqueoDrawer, NotaEjecutiva

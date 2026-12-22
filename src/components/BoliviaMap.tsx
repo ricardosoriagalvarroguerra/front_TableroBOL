@@ -235,17 +235,14 @@ export function BoliviaMap({
                   x={d.labelX}
                   y={d.labelY}
                   textAnchor="middle"
-                  fontSize={13 / view.k}
+                  fontSize={14.5 / view.k}
                   style={{
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.1em',
                     fill: 'var(--fg-muted)',
                     opacity: scatter ? 0.65 : 1,
                     paintOrder: 'stroke',
                     stroke: scatter ? 'var(--bg)' : 'none',
                     strokeWidth: scatter ? 3 / view.k : 0,
                   }}
-                  fontFamily='"JetBrains Mono", monospace'
                 >
                   {d.name}
                 </text>
@@ -256,7 +253,6 @@ export function BoliviaMap({
                     textAnchor="middle"
                     fontSize={9 / view.k}
                     style={{ fill: 'var(--accent)', letterSpacing: '0.08em' }}
-                    fontFamily='"JetBrains Mono", monospace'
                   >
                     {abbr}
                   </text>
