@@ -214,6 +214,8 @@ export interface BarChartProps {
 
 export function BarChart({ data, fmt = (v) => nf(v, 1), signPol, showValues, refs = [] }: BarChartProps) {
   const N = data.length;
+  // Un año incompleto o proyectado se dibuja tenue: no es comparable con uno cerrado.
+  const parcial = data.findIndex((d) => d.proj);
   return (
     <Columnas
       labels={data.map((d) => d.label.replace(/^20(\d\d)/, '’$1'))}
@@ -222,6 +224,7 @@ export function BarChart({ data, fmt = (v) => nf(v, 1), signPol, showValues, ref
       color={(v, i) => (signPol ? toneColor(v, signPol, i === N - 1) : i === N - 1 ? 'var(--fg)' : 'var(--axis-cur)')}
       refs={refs.map((r) => ({ value: r.v, label: r.label }))}
       labelMode={showValues ? 'all' : 'last'}
+      shadeFrom={parcial < 0 ? undefined : parcial}
     />
   );
 }

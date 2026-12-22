@@ -113,7 +113,7 @@ function ColPlot({ labels, values, fmt, tickFmt, color, refs = [], labelMode = '
         const show = labelMode === 'all' || (labelMode === 'last' && i === N - 1) || hi === i;
         return (
           <g key={i} opacity={hi == null || hi === i ? 1 : 0.55}>
-            <path d={barPath(x, g.bw, y(0), y(v))} style={{ fill: colorOf(v, i), opacity: proj ? 0.45 : 1 }} />
+            <path d={barPath(x, g.bw, y(0), y(v))} style={proj ? { fill: 'var(--bg)', stroke: colorOf(v, i), strokeWidth: 1.4 } : { fill: colorOf(v, i) }} />
             {show && hi == null && (
               <text x={Math.max(g.pl + textW(g.vf(v), 11, 600) / 2, Math.min(g.cx(i), w - textW(g.vf(v), 11, 600) / 2 - 1))} y={v >= 0 ? y(v) - 5 : y(v) + 13} textAnchor="middle" fontSize="11" fontWeight="600" className="num" style={{ fill: 'var(--fg)' }}>
                 {g.vf(v)}
@@ -201,7 +201,7 @@ function HPlot({ items: todos, fmt = (v) => String(v), mode = 'share', polarity 
   // Si no caben todas las filas se dicen cuántas faltan: en un ranking con signo se conservan las dos puntas.
   const max = Math.max(2, Math.floor(h / 16));
   const corte = todos.length > max ? (mode === 'diverging' ? Math.ceil((max - 1) / 2) : max - 1) : -1;
-  const items: HItem[] = corte < 0 ? todos : [...todos.slice(0, corte), { label: `⋯ ${todos.length - max + 1} más`, value: null, hueco: true }, ...(mode === 'diverging' ? todos.slice(-(max - 1 - corte)) : [])];
+  const items: HItem[] = corte < 0 ? todos : [...todos.slice(0, corte), { label: `⋯ ${todos.length - max + 1} más`, value: null, hueco: true }, ...(mode === 'diverging' && max - 1 > corte ? todos.slice(-(max - 1 - corte)) : [])];
   const N = items.length;
   const rh = Math.max(16, Math.min(30, h / Math.max(1, N)));
   const t = Math.max(6, Math.min(12, rh * 0.42));
