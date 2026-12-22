@@ -87,6 +87,8 @@ export default function App() {
   // pestaña en la URL (enlace directo y botón «atrás»)
   useEffect(() => {
     if (window.location.hash !== `#${tab}`) history.replaceState(null, '', `#${tab}`);
+    // en el móvil la fila de pestañas se desplaza: la activa siempre queda a la vista
+    document.getElementById(`tab-${tab}`)?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [tab]);
   useEffect(() => {
     const onHash = () => setTab(initTab());
