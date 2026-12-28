@@ -1,9 +1,9 @@
-# Fuentes y procedencia de los datos · snapshot Bolivia al 8-dic-2026
+# Fuentes y procedencia de los datos · snapshot Bolivia al 28-dic-2026
 
 Datos revisados contra fuentes **oficiales** (BCB, INE, MEFP, YPFB, ANH, FMI) y medios
-reputados que las **citan**. La red de la sesión de actualización bloqueó la descarga directa
-de los sitios oficiales (bcb.gob.bo, ine.gob.bo, imf.org, api.worldbank.org), así que las cifras
-salen de fragmentos de búsqueda que citan la fuente oficial. **No se inventan ni interpolan
+reputados que las **citan**. Desde el 28-dic se leen directo los documentos del BCB y del INE; en
+las actualizaciones anteriores esos sitios no eran accesibles y las cifras salieron de fragmentos
+de búsqueda que citan la fuente oficial. **No se inventan ni interpolan
 cifras:** lo que no se pudo corroborar queda como *s/d* o se omite, y se indica abajo.
 Confianza: **alta** = varias fuentes coinciden o la nota oficial está indexada; **media** = una o
 dos fuentes; **baja** = indirecta o en conflicto.
@@ -29,6 +29,38 @@ de este repo es el punto de partida y el respaldo embebido.
 **Siguen curados a mano:** RIN, deuda, fiscal, PIB trimestral, gas (producción), bloqueos (ABC),
 calificaciones, bonos, agenda y la capa analítica. La ABC no es accesible desde fuera de Bolivia
 (captcha) y YPFB no publica la producción en formato de datos.
+
+## Actualización al 28-dic-2026
+
+Las series automáticas (TCO, P2P, brecha, IPC, balanza, EMBI, commodities) se traen de la base de
+producción con `node scripts/traer-series.mjs`, que une ambas historias por fecha y no pierde puntos.
+Lo curado a mano sale de estas fuentes, leídas el 28-dic:
+
+| Dato | Valor | Corte | Fuente | Confianza |
+|---|---|---|---|---|
+| RIN | USD 4.126,1 M · divisas 1.232,3 M, con USD 207,2 M del FMI | 21-dic | [BCB, NP 31/2026](https://www.bcb.gob.bo/webdocs/files_noticias/NP%2031-22%20DICIEMBRE.pdf) | Alta |
+| RIN, cierres mensuales | 61 meses, dic-2021 a nov-2026 (oct 3.964,9 · nov 3.694,2) | 30-nov | [BCB, estadísticas semanales 52/2026](https://www.bcb.gob.bo/webdocs/05_estadisticassemanales/Semanal%2052_2026.xlsx) | Alta |
+| Composición de la RIN | divisas 29,9% (dato) · DEG y tramo FMI 1,4% (al 18-dic) · oro 68,7% (por diferencia) | 21-dic | BCB, NP 31/2026 y semanal 52/2026 | Media |
+| Cobertura de importaciones | 4,4 meses; 1,3 sólo con divisas | 21-dic | cálculo: RIN ÷ promedio ene–oct (USD 941 M, INE) | Alta |
+| FMI · 1ª revisión del EFF | aprobada por el Directorio; desembolso acreditado el 21-dic | 17-dic | [eju.tv](https://eju.tv/2026/12/fmi-aprueba-desembolso-inmediato-de-us-214-millones-para-bolivia-luego-de-una-primera-revision-del-acuerdo/) | Alta |
+| Créditos externos | leyes por USD 845 M; el Senado sancionó además BID y CAF | 21-dic | [eju.tv](https://eju.tv/2026/12/gobierno-promulga-tres-leyes-de-creditos-por-us-845-millones-para-bolivia/), [Senado](https://eju.tv/2026/12/el-senado-sanciona-millonario-credito-y-el-fmi-autoriza-desembolso-inmediato-para-el-pais/) | Media |
+| PGE 2027 | vigente desde el 1-ene por fuerza de ley; Asamblea en receso hasta el 4-ene | 21-dic | [eju.tv](https://eju.tv/2026/12/pge-2027-entrara-en-vigencia-por-fuerza-de-ley-desde-el-1-de-enero-senala-viceministro/), [receso](https://eju.tv/2026/12/la-alp-entra-en-receso-con-el-pge-2027-pendiente-y-la-eleccion-del-fiscal-general-por-comenzar/) | Alta |
+| Diésel (DS 5716, fórmula) | 18,55 (4-dic) → 17,83 → 17,67 → 17,18 (24-dic) | 24-dic | [eju.tv](https://eju.tv/2026/12/seis-cambios-en-el-precio-del-diesel-reabren-debate-sobre-un-fondo-de-estabilizacion/) | Alta |
+| Gasolina especial | Bs 6,96; el Gobierno niega un alza el 12-ene, fecha que había dado YPFB | 27-dic | [eju.tv](https://eju.tv/2026/12/gobierno-desmiente-version-de-que-levantaria-en-enero-la-subvencion-a-la-gasolina/), [Correo del Sur](https://correodelsur.com/economia/20261115/presidente-ypfb-revela-la-fecha-del-fin-de-la-subvencion-a-la-gasolina.html) | Alta |
+| Bloqueos | 5 puntos (9 y 11-dic) → levantados el 12-dic → sin bloqueos | 13-dic | ABC vía [eju.tv 11-dic](https://eju.tv/2026/12/los-bloqueos-pierden-fuerza-en-santa-cruz-cuatro-canadas-y-villa-paraiso-levantan-sus-medidas/), [13-dic](https://eju.tv/2026/12/agenda-informativa-carreteras-expeditas-en-todo-el-pais-y-el-futbol-define-hoy-al-campeon-nacional/); [Correo del Sur 9-dic](https://correodelsur.com/economia/20261209/nuevo-decreto-pondra-en-vigencia-el-precio-del-diesel-a-bs-17-90.html) | Alta |
+| Estado de excepción | terminó tras 180 días | 17-dic | [Correo del Sur](https://correodelsur.com/seguridad/20261217/las-5-claves-sobre-el-fin-del-estado-de-excepcion-en-bolivia-y-lo-que-viene-para-2027.html) | Alta |
+| Salarios 2027 | pedidos de hasta 60% y Bs 7.000 de mínimo; mesas en enero | 27-dic | [eju.tv](https://eju.tv/2026/12/organizaciones-unen-propuestas-por-un-incremento-salarial-del-60/) | Media |
+| Proyecciones | IIF (−3,5/−2,0) · CEPAL (+0,2/+0,6) · BCB (−3,39; −3,2% acumulado al 3T; IPC 9,22) | dic | [IIF](https://eju.tv/2026/12/que-paises-de-america-latina-tendrian-una-contraccion-economica-en-2026-y-cuales-perderian-impulso-en-2027/), [CEPAL](https://eju.tv/2026/12/cepal-preve-leve-crecimiento-de-la-economia-boliviana-en-2026-y-destaca-la-transicion-hacia-un-dolar-flexible/), [BCB, informe del 3T](https://www.bcb.gob.bo/webdocs/ripm/RIPoM%20III_T_26%20%284%29%20%282%29.pdf) | Alta |
+| Exportaciones 2026 | proyección de casi USD 14.000 M | 26-dic | [Caneb vía eju.tv](https://eju.tv/2026/12/caneb-proyecta-exportaciones-por-casi-us-14-000-mm-al-cierre-de-2026/) | Media |
+| Ley de Inversiones | Ley 1806, promulgada | 18-dic | [Prensa Latina](https://www.prensa-latina.cu/2026/12/18/presidente-boliviano-promulga-ley-de-inversiones/) | Alta |
+| Cemento | ventas −16,1% en ene–sep | 13-dic | [INE vía eju.tv](https://eju.tv/2026/12/ventas-de-cemento-caen-161-y-la-construccion-pierde-70-mil-empleos/) | Media |
+| Bolivianización de depósitos | 90,1% | 18-dic | BCB, semanal 52/2026 | Alta |
+
+**Sin dato nuevo al 28-dic:** PIB del 3T (INE, fin de enero), deuda externa (30-sep), bonos 2028/2031
+(sin cotización pública), producción de gas y calificaciones (sin acciones publicadas en diciembre).
+**Sin causa publicada:** la baja del TCO y la suba del EMBI de diciembre se describen, no se explican.
+**Fechas «estim.»** de la agenda: inferidas del calendario habitual de publicación.
+**Conteo de bloqueos:** el último publicado es del 13-dic; el 28-dic la ABC sólo informaba derrumbes.
 
 ## Actualización al 8-dic-2026
 

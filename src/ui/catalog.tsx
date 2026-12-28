@@ -67,6 +67,8 @@ export interface ChartDef {
   source: string;
   def?: string;
   lectura?: string;
+  /** Fecha del texto de `lectura` (el dato puede ser posterior). */
+  lecturaFecha?: string;
 }
 
 export const toneOf = (id: string, delta: number): Tono => {
@@ -198,6 +200,7 @@ export function buildCatalog({ kpis, mercados, externo, region, analisis, hoyISO
       source: 'BCB · TCO · Binance P2P',
       def: 'Tipo de cambio oficial (TCO del BCB) y cotización paralela de venta en Binance P2P, Bs por dólar.',
       lectura: analisis.lecturas?.cambiario,
+      lecturaFecha: analisis.asof,
     });
   }
 
@@ -238,6 +241,7 @@ export function buildCatalog({ kpis, mercados, externo, region, analisis, hoyISO
       source: k.source,
       def: k.def,
       lectura: lect[k.id],
+      lecturaFecha: analisis.asof,
     });
   }
 
@@ -256,7 +260,7 @@ export function buildCatalog({ kpis, mercados, externo, region, analisis, hoyISO
     value: `oro ${nf(rz.oro, 0)}%`,
     date: by['rin']?.asof,
     source: 'BCB · RIN',
-    def: 'Participación del oro, las divisas y los DEG en las reservas internacionales netas.',
+    def: 'Participación del oro, las divisas y los DEG en las reservas internacionales. El total y las divisas son del BCB; el oro sale por diferencia.',
   });
 
   // Commodities
@@ -419,7 +423,7 @@ export function buildCatalog({ kpis, mercados, externo, region, analisis, hoyISO
       value: `pico ${nf(Math.max(...bh.map((d) => d.total)), 0)}`,
       date: 'abr–jun y nov–dic 2026',
       source: 'ABC · transitabilidad RVF (vía prensa)',
-      def: 'Puntos de bloqueo en la Red Vial Fundamental reportados por la ABC; los días sin reporte de abril–junio se interpolan. El segundo tramo es el paro del transporte de fin de noviembre.',
+      def: 'Puntos de bloqueo en la Red Vial Fundamental reportados por la ABC; los días sin reporte de abril–junio se interpolan. El segundo tramo es el paro del transporte: del 30-nov al 13-dic, solo los días con conteo publicado.',
     });
   }
 

@@ -21,7 +21,7 @@ export function Mercados(ctx: TabCtx) {
       cols="minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)"
       rows="auto auto minmax(0, 1.2fr) minmax(0, 1fr)"
     >
-      <Lead area="l" title={e == null ? 'Mercados' : `Riesgo país en ${nf(e, 0)} pb: ${e < 400 ? 'el mercado vuelve a abrirse' : e > 700 ? 'el mercado sigue cerrado' : 'a mitad de camino entre abrir y cerrar el mercado'}`}>
+      <Lead area="l" title={e == null ? 'Mercados' : `Riesgo país en ${nf(e, 0)} pb: ${e < 400 ? 'el mercado vuelve a abrirse' : e > 700 ? 'el mercado sigue cerrado' : e > 600 ? 'más cerca de cerrar el mercado que de abrirlo' : 'a mitad de camino entre abrir y cerrar el mercado'}`} fecha={d.analisis.asof}>
         {d.analisis.kpiLecturas?.embi} {frases(d.analisis.lecturas?.mercados, 5).replace(/^El EMBI[^.]*\.\s*/, '')}
       </Lead>
       <Area area="k">

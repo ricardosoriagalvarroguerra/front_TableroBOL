@@ -33,7 +33,7 @@ const section = (t) => { w(); w(`-- ── ${t} ${'─'.repeat(Math.max(0, 60 - 
 
 // snapshot temporal de los datos
 const BASE_DATE = new Date(`${SNAPSHOT.iso}T00:00:00Z`); // corte del snapshot
-const NOW = new Date(`${SNAPSHOT.iso}T16:00:00Z`); // 12:00 BOT del día de corte
+const NOW = new Date(`${SNAPSHOT.iso}T21:00:00Z`); // 17:00 BOT del día de corte (ancla de `mins` en NOTICIAS)
 
 w('-- AUTO-GENERADO por db/generate-seed.mjs — no editar a mano.');
 w(`-- Datos del tablero (snapshot Bolivia al ${SNAPSHOT.fecha}), generados desde src/data/.`);
@@ -163,7 +163,7 @@ const IND_META = {
   rin: { cat: 'monetario', per: 'mensual', fuente: 'bcb', dec: 0 },
   cobertura_importaciones: { cat: 'monetario', per: 'trimestral', fuente: 'bcb', dec: 1 },
   embi: { cat: 'monetario', per: 'mensual', fuente: 'embi', dec: 0 },
-  ipc: { cat: 'precios', per: 'mensual', fuente: 'ine', dec: 2, varMensual: 2.07 },
+  ipc: { cat: 'precios', per: 'mensual', fuente: 'ine', dec: 2, varMensual: KPIS.find((k) => k.id === 'ipc_mensual').value },
   ipc_mensual: { cat: 'precios', per: 'mensual', fuente: 'ine', dec: 2 },
   pib: { cat: 'actividad', per: 'trimestral', fuente: 'ine', dec: 2 },
   gas: { cat: 'energia', per: 'mensual', fuente: 'ypfb', dec: 1 },
@@ -308,14 +308,15 @@ w(embiRows.join(',\n') + ';');
 // ── calificaciones (Módulo C) ──────────────────────────────────────────
 section('calificaciones');
 const MES = { ene: 0, feb: 1, mar: 2, abr: 3, may: 4, jun: 5, jul: 6, ago: 7, sep: 8, oct: 9, nov: 10, dic: 11 };
-const PERSP = { Estable: 'estable', Negativo: 'negativa', Positivo: 'positiva', '—': 'na', 'Sin outlook': 'na' };
+const PERSP = { Estable: 'estable', Negativa: 'negativa', Positiva: 'positiva', '—': 'na', 'Sin outlook': 'na' };
+for (const r of MERCADOS.ratings) if (!PERSP[r.outlook]) throw new Error(`Perspectiva sin equivalencia: ${r.agencia} «${r.outlook}»`);
 const parseMesAnio = (s) => {
   const [mes, anio] = s.split(' ');
   return ymd(new Date(Date.UTC(+anio, MES[mes] ?? 0, 1)));
 };
 w('INSERT INTO calificaciones (agencia_id, calificacion, perspectiva, fecha) VALUES');
 w(MERCADOS.ratings.map((r) =>
-  `  (${sub('agencias_calificadoras', 'nombre', r.agencia)}, ${q(r.rating)}, ${q(PERSP[r.outlook] || 'estable')}, ${q(parseMesAnio(r.actualizado))})`,
+  `  (${sub('agencias_calificadoras', 'nombre', r.agencia)}, ${q(r.rating)}, ${q(PERSP[r.outlook])}, ${q(parseMesAnio(r.actualizado))})`,
 ).join(',\n') + ';');
 
 // ── calificaciones_historia (línea de tiempo a fin de año) ─────────────

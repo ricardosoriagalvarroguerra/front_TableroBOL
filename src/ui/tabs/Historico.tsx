@@ -14,7 +14,7 @@ export function Historico(ctx: TabCtx) {
   const areas = [Array(COLS).fill('l').join(' '), ...Array.from({ length: filas }, (_, r) => nombres.slice(r * COLS, r * COLS + COLS).join(' '))];
   return (
     <TabGrid areas={areas} cols={`repeat(${COLS}, minmax(0, 1fr))`} rows={`auto repeat(${filas}, minmax(0, 1fr))`}>
-      <Lead area="l" title="La década que agotó el tipo de cambio fijo">
+      <Lead area="l" title="La década que agotó el tipo de cambio fijo" fecha={d.analisis.asof}>
         {frases(d.analisis.lecturas?.historico, 6).replace(/^Una década en una línea: las/, 'Las')}
       </Lead>
       {items.map((k, i) => {

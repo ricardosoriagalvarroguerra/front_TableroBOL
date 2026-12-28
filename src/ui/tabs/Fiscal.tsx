@@ -23,7 +23,7 @@ export function Fiscal(ctx: TabCtx) {
       cols="minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 1fr)"
       rows="auto auto minmax(0, 1fr) minmax(0, 1fr)"
     >
-      <Lead area="l" title={f ? `Déficit de ${nf(Math.abs(f.value), 1)}% del PIB (${f.asof}) frente a una meta de ${nf(Math.abs(META_FISCAL), 1)}% para 2026` : 'Cuentas públicas'}>
+      <Lead area="l" title={f ? `Déficit de ${nf(Math.abs(f.value), 1)}% del PIB (${f.asof}) frente a una meta de ${nf(Math.abs(META_FISCAL), 1)}% para 2026` : 'Cuentas públicas'} fecha={d.analisis.asof}>
         {sem?.lectura} {d.analisis.kpiLecturas?.deuda_publica}
       </Lead>
       <Area area="k">

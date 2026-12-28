@@ -1,6 +1,6 @@
 # Diseño, análisis y decisiones · Tablero BOL
 
-Estado al **8-dic-2026**. La sección −1 documenta la versión 1.0 (rediseño sin scroll y
+Estado al **28-dic-2026**. La sección −1 documenta la versión 1.0 (rediseño sin scroll y
 Biblioteca de gráficos); la sección 0, la versión 0.8; el resto conserva la revisión del 14-jun-2026.
 
 ## −1. Versión 1.0 — una pantalla por pestaña
@@ -35,12 +35,13 @@ del juicio:
 | **Tesis** | Titular + 3 ideas en Panorama (6 en total) | `ANALISIS.tesis` |
 | **Semáforo macro** | 8 dimensiones (precios, cambiario, reservas, actividad, fiscal, externo, crédito, social) con score 1–5, tendencia y dato ancla (en tooltip) | `ANALISIS.semaforo` |
 | **Indicadores derivados** | Brecha paralelo/TCO, depreciación vs Bs 6,96, salario mínimo real, cobertura en divisas líquidas, servicio de deuda / RIN, déficit vs meta PGE — **calculados en vivo** con fórmula visible | `src/analytics.ts` |
-| **Proyecciones** | FMI (WEO oct-26), Banco Mundial, BCB, encuesta BCB, PGE 2027 y CEPAL, con rango | `ANALISIS.proyecciones` |
-| **Escenarios 2027** | Ajuste con ancla (55%) / rebote con inversión (20%) / ruptura social (25%), con gatillos observables | `ANALISIS.escenarios` |
+| **Proyecciones** | FMI (programa EFF), Banco Mundial, IIF, BCB, encuesta BCB, PGE 2027 y CEPAL, con rango | `ANALISIS.proyecciones` |
+| **Escenarios 2027** | Ajuste con ancla (60%) / rebote con inversión (15%) / ruptura social (25%), con gatillos observables | `ANALISIS.escenarios` |
 | **Riesgos y oportunidades** | Ordenados por impacto; detalle en tooltip | `ANALISIS.riesgos` |
 | **Lecturas** | Una línea al tope de cada pestaña y una por KPI (en el modal) | `ANALISIS.lecturas`, `kpiLecturas` |
 
-En la BDR vive como documento `jsonb` en la tabla `analisis` (clave `vigente`) y se sirve en
+Los datos se actualizan solos y estos textos no: `ANALISIS.asof` es su fecha y se muestra junto a cada
+lectura. En la BDR vive como documento `jsonb` en la tabla `analisis` (clave `vigente`) y se sirve en
 `GET /api/analisis`; si el backend no expone el endpoint, el front usa la capa embebida.
 
 Umbrales de los derivados (en `analytics.ts`): brecha |≤2%| unificada · |≤10%| moderada ·

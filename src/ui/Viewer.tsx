@@ -260,7 +260,7 @@ export function Viewer({ list, id, onClose, onNav }: ViewerProps) {
             )}
             {def.lectura && (
               <div>
-                <div className="lbl mb-1">Lectura</div>
+                <div className="lbl mb-1">Lectura{def.lecturaFecha ? ` · ${def.lecturaFecha}` : ''}</div>
                 <p className="m-0 fg2 clamp5">{def.lectura}</p>
               </div>
             )}

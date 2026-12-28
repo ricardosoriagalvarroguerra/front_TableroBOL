@@ -61,7 +61,7 @@ export function NotaEjecutiva({ open, onClose, snapshot, analisis, kpis, alertas
         </header>
 
         <h1 className="mt-5 text-[22px] leading-tight font-semibold tracking-[-0.02em]">{analisis.tesis.titulo}</h1>
-        <p className="mt-2 text-[13px] text-muted leading-relaxed">{analisis.tesis.bajada}</p>
+        <p className="mt-2 text-[13px] text-muted leading-relaxed">{analisis.tesis.bajada} <span className="text-subtle whitespace-nowrap">Lectura del {analisis.asof}.</span></p>
         <ul className="mt-3 flex flex-col gap-1">
           {analisis.tesis.puntos.map((p, i) => (
             <li key={i} className="text-[12.5px] leading-snug flex gap-2"><span className="text-accent">—</span>{p}</li>

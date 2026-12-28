@@ -23,9 +23,9 @@ suavizadas), huecos donde falta el dato y cada punto anual sobre su propio año.
 - [x] **v1.1, más minimalista** — conclusión por pestaña, pestañas nuevas **Precios y actividad**,
   **Fiscal y deuda** e **Histórico** (15 series 2015→hoy en una pantalla), «hoy frente a su
   historia» y proyecciones por fuente en Análisis, dispersión déficit–deuda y panorama regional.
-- [x] **Datos al 8-dic-2026** — TCO 12,10 y P2P, IPC de noviembre, RIN al 13-nov, EMBI diario,
-  comercio ene–oct, commodities, acuerdo técnico con el FMI, paro del transporte por el diésel,
-  37 noticias reales y agenda 8-dic → 12-ene (procedencia en [`docs/SOURCES.md`](docs/SOURCES.md)).
+- [x] **Datos y textos al 28-dic-2026** — TCO 11,68 y P2P, RIN al 21-dic (cierres mensuales del BCB
+  desde 2021), EMBI diario, 1ª revisión del FMI aprobada, fin del paro por el diésel, PGE 2027,
+  56 noticias reales y agenda de enero; cada lectura muestra su fecha (procedencia en [`docs/SOURCES.md`](docs/SOURCES.md)).
 - [x] **Rediseño v1.0** — sistema de diseño «tinta sobre papel», pestañas sin scroll y pestaña
   **Biblioteca de gráficos** (búsqueda + galería + visor) que reemplaza a «Histórico».
 - [x] **Capa analítica** — pestaña Análisis: tesis, semáforo de 8 dimensiones, indicadores
@@ -56,9 +56,10 @@ db/schema.sql + db/seed.sql ──npm run sync:db──> Back_TableroBOL/db ─�
 Flujo para publicar datos nuevos:
 
 ```bash
-node db/generate-seed.mjs                  # 1) regenera db/seed.sql desde src/data/
-cd ../Back_TableroBOL && npm run sync:db   # 2) copia schema + seed al backend
-git commit -am "data: …" && git push       # 3) al desplegar, la API aplica el seed nuevo
+node scripts/traer-series.mjs              # 1) suma a series.ts las observaciones diarias de producción
+node db/generate-seed.mjs                  # 2) regenera db/seed.sql desde src/data/
+cd ../Back_TableroBOL && npm run sync:db   # 3) copia schema + seed al backend
+git commit -am "data: …" && git push       # 4) al desplegar, la API aplica el seed nuevo
 ```
 
 Si la API no responde, el frontend usa los datos embebidos; el encabezado y el pie indican el
@@ -105,7 +106,9 @@ npm run typecheck  # solo verificación de tipos
 ```
 scripts/
 ├── bolivia-adm1.geojson           # fuente: límites departamentales (geoBoundaries ADM1)
-└── generate-bolivia-map.mjs       # GeoJSON → proyección Mercator → SVG paths (build-time)
+├── generate-bolivia-map.mjs       # GeoJSON → proyección Mercator → SVG paths (build-time)
+└── traer-series.mjs               # producción → src/data/series.ts (antes de regenerar el seed: aplicarlo
+                                   #   recarga la base y sólo sobreviven las observaciones del seed)
 src/
 ├── main.tsx                  # punto de entrada
 ├── App.tsx                   # cabecera, pestañas, visor y atajos

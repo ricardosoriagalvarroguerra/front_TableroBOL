@@ -115,9 +115,11 @@ function TimeSvg({
       const ar = d3area<[number, number]>().x((d) => d[0]).y0(h - 20).y1((d) => d[1]).curve(curve);
       return { s, pts, ln: tramos.map((t) => ln(t)).join(''), ar: area && !s.faint ? tramos.map((t) => ar(t)).join('') : '' };
     });
-    // Valores finales separados al menos 13 px para que no se pisen.
+    // Valores finales separados al menos 13 px para que no se pisen; sólo cuentan los que
+    // llegan al borde derecho, que son los que se rotulan.
     const ends = paths.filter(({ s, pts }) => !s.faint && pts.length).map(({ s, pts }) => ({ s, x: pts[pts.length - 1][0], y: pts[pts.length - 1][1], ty: pts[pts.length - 1][1] + 4 })).sort((a, b) => a.ty - b.ty);
-    for (let i = 1; i < ends.length; i++) if (ends[i].ty - ends[i - 1].ty < 13) ends[i].ty = ends[i - 1].ty + 13;
+    const rot = ends.filter((e) => e.x > w - pr - 2);
+    for (let i = 1; i < rot.length; i++) if (rot[i].ty - rot[i - 1].ty < 13) rot[i].ty = rot[i - 1].ty + 13;
     return { x, y, pl, pr, ticks, tf, xTicks, paths, ends };
   }, [series, refs, zero, yDomain, yTickFmt, fmt, w, h, endLabels, area, per]);
 
