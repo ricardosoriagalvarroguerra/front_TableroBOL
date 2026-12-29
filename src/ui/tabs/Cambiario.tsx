@@ -23,7 +23,7 @@ export function Cambiario(ctx: TabCtx) {
       cols="minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.95fr)"
       rows="auto auto minmax(0, 1.3fr) minmax(0, 1fr)"
     >
-      <Lead area="l" title={Math.abs(br) <= 5 ? `Un solo mercado: Bs ${nf(of?.value ?? NaN, 2)} oficial y ${nf(pa?.value ?? NaN, 2)} paralelo` : `El dólar vuelve a tener dos precios: brecha de ${nf(br, 1)}%`}>
+      <Lead area="l" title={Math.abs(br) <= 5 ? `Un solo mercado: Bs ${nf(of?.value ?? NaN, 2)} oficial y ${nf(pa?.value ?? NaN, 2)} paralelo` : `El dólar vuelve a tener dos precios: brecha de ${nf(br, 1)}%`} fecha={d.analisis.asof}>
         {frases(d.analisis.lecturas?.cambiario, 2)}
       </Lead>
       <Area area="k">

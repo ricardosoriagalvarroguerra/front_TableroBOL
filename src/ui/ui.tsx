@@ -74,12 +74,12 @@ export function Panel({ area, title, meta, foot, children, mh, onTitle, classNam
 
 export const TONE_CSS = { pos: 'var(--up)', neg: 'var(--dn)', neutral: 'var(--fg-2)', accent: 'var(--fg-2)' } as const;
 
-/** Titular de la pestaña: la conclusión primero, en una frase. */
-export function Lead({ area, title, children }: { area: string; title: ReactNode; children?: ReactNode }) {
+/** Titular de la pestaña (sale del dato) y lectura redactada, con su fecha: los datos se actualizan solos y el texto no. */
+export function Lead({ area, title, fecha, children }: { area: string; title: ReactNode; fecha?: string; children?: ReactNode }) {
   return (
     <Area area={area} className="lead">
       <h2>{title}</h2>
-      {children && <p>{children}</p>}
+      {children && <p>{children}{fecha && <span className="subtle" style={{ whiteSpace: 'nowrap' }}> · {fecha}</span>}</p>}
     </Area>
   );
 }

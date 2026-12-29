@@ -280,8 +280,6 @@ export interface CambiarioData {
   presion: {
     rinTotal: number; // RIN oficial última, USD M
     rinLiquidas: number; // divisas líquidas de la RIN, USD M
-    rinEfectivaJul: number; // estimación de RIN efectiva en julio, USD M
-    rinLiquidasJul: number; // divisas líquidas estimadas en julio, USD M
     coberturaDivisas: string; // cobertura de importaciones en divisas
     nota: string;
   };

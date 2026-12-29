@@ -14,7 +14,7 @@ export function Precios(ctx: TabCtx) {
       cols="minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr)"
       rows="auto auto minmax(0, 1fr) minmax(0, 1fr)"
     >
-      <Lead area="l" title={`Inflación de ${v(ipc)}% y PIB en ${v(pib)}%: se ajusta con ${(pib?.value ?? 0) < 0 ? 'recesión' : 'crecimiento'}`}>
+      <Lead area="l" title={`Inflación de ${v(ipc)}% y PIB en ${v(pib)}%: se ajusta con ${(pib?.value ?? 0) < 0 ? 'recesión' : 'crecimiento'}`} fecha={d.analisis.asof}>
         {L.ipc} {L.pib}
       </Lead>
       <Area area="k"><Kpis ctx={ctx} ids={['ipc', 'ipc_mensual', 'pib', 'desempleo', 'pobreza', 'salario_minimo']} /></Area>

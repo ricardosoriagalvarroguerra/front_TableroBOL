@@ -34,7 +34,12 @@ export function derivados(kpis: Kpi[], externo: ExternoData, cambiario: Cambiari
   const rin = val(kpis, 'rin');
   const fiscal = val(kpis, 'fiscal');
   const sal = kpis.find((k) => k.id === 'salario_minimo');
-  const imp = externo.balanza.importaciones;
+  // Importaciones de un mes típico: promedio del año (exportaciones − saldo, acumulados);
+  // si falta algún acumulado, las del último mes.
+  const expo = kpis.find((k) => k.id === 'exportaciones');
+  const saldoAnio = kpis.find((k) => k.id === 'balanza_saldo')?.historico?.at(-1)?.valor;
+  const meses = expo?.fecha ? Number(expo.fecha.slice(5, 7)) : 0;
+  const imp = expo && saldoAnio != null && meses ? (expo.value - saldoAnio) / meses : externo.balanza.importaciones;
   const liq = cambiario.presion.rinLiquidas;
   const serv = externo.servicio.y2026;
 

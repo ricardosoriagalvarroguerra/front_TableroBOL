@@ -27,7 +27,7 @@ export function Analisis(ctx: TabCtx) {
       cols="minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr)"
       rows="auto auto minmax(0, 1.25fr) minmax(0, 1fr)"
     >
-      <Lead area="l" title={v26.length ? `${caen} de ${v26.length} fuentes esperan que el PIB caiga en 2026, entre ${nf(Math.min(...v26), 1)}% y ${nf(Math.max(...v26), 1)}%` : 'Análisis'}>
+      <Lead area="l" title={v26.length ? `${caen} de ${v26.length} fuentes esperan que el PIB caiga en 2026; el rango va de ${nf(Math.min(...v26), 1)}% a ${nf(Math.max(...v26), 1)}%` : 'Análisis'} fecha={Z.asof}>
         {base && `Escenario más probable para 2027, «${base.nombre}» (${base.probabilidad}%): PIB ${base.pib2027 != null ? nf(base.pib2027, 1) + '%' : 's/d'} e inflación ${base.ipc2027 != null ? nf(base.ipc2027, 0) + '%' : 's/d'}. La probabilidad es juicio del tablero, no una estimación estadística.`}
       </Lead>
       <Area area="k">

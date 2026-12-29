@@ -30,7 +30,7 @@ export function Resumen(ctx: TabCtx) {
       cols="minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr)"
       rows="auto auto minmax(0, 1fr) minmax(0, 1fr)"
     >
-      <Lead area="l" title={t.titulo}>{t.bajada}</Lead>
+      <Lead area="l" title={t.titulo} fecha={d.analisis.asof}>{t.bajada}</Lead>
       <Area area="k"><Kpis ctx={ctx} ids={['usdbob_oficial', 'ipc', 'pib', 'rin', 'balanza_saldo', 'fiscal', 'embi']} /></Area>
       <G ctx={ctx} id="tc_oficial_paralelo" area="c" meta="Bs por dólar · ago 2024–hoy" mh={280} />
       <G ctx={ctx} id="rin" area="r" vista="anual" mh={240} />

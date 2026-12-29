@@ -19,7 +19,7 @@ export function Externo(ctx: TabCtx) {
       cols="minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)"
       rows="auto auto minmax(0, 1fr) minmax(0, 1fr)"
     >
-      <Lead area="l" title={acum && expo ? `${acum.valor >= 0 ? 'Superávit' : 'Déficit'} comercial de USD ${nf(Math.abs(acum.valor), 0)} M en ${expo.asof}, con exportaciones ${expo.deltaLabel}` : 'Sector externo'}>
+      <Lead area="l" title={acum && expo ? `${acum.valor >= 0 ? 'Superávit' : 'Déficit'} comercial de USD ${nf(Math.abs(acum.valor), 0)} M en ${expo.asof}, con exportaciones ${expo.deltaLabel}` : 'Sector externo'} fecha={d.analisis.asof}>
         {frases(d.analisis.lecturas?.externo, 3).replace(/^Superávit[^.]*(?:\.\d+[^.]*)*\.\s*/, '')}
       </Lead>
       <Area area="k">

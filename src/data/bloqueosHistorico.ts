@@ -127,7 +127,7 @@ export const BLOQUEOS_HISTORICO_META = {
     'primera quincena de junio (Opinión/ABI llegaron a citar 93–103). Los días sin reporte público se interpolan.',
 };
 
-/** Paro del transporte por el precio del diésel (DS 5716), desde el 30-nov-2026.
+/** Paro del transporte por el precio del diésel (DS 5716), del 30-nov al 13-dic-2026.
  *  Sólo los días con conteo publicado (ABC vía prensa): no se interpola, y entre
  *  el 23-jun y el 30-nov no hay conteo ABC publicado (el gráfico deja el hueco). */
 export const PARO_TRANSPORTE: { f: string; total: number; nota: string }[] = [
@@ -136,4 +136,7 @@ export const PARO_TRANSPORTE: { f: string; total: number; nota: string }[] = [
   { f: '2026-12-02', total: 6, nota: 'ABC: Santa Cruz, Potosí, Cochabamba y Beni (Correo del Sur)' },
   { f: '2026-12-05', total: 3, nota: 'San Julián, Villa Paraíso y Cuatro Cañadas, Santa Cruz (Correo del Sur)' },
   { f: '2026-12-08', total: 4, nota: '4 bloqueos persisten en Santa Cruz (El Deber)' },
+  { f: '2026-12-09', total: 5, nota: '5 puntos en Santa Cruz pese al acuerdo con los choferes (Correo del Sur)' },
+  { f: '2026-12-11', total: 5, nota: 'ABC: 5 puntos, todos en Santa Cruz (eju.tv)' },
+  { f: '2026-12-13', total: 0, nota: 'ABC: sin bloqueos, red vial expedita (eju.tv)' },
 ];

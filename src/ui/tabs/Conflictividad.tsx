@@ -52,12 +52,12 @@ export function Conflictividad({ onSelectBloqueo, ...ctx }: TabCtx & { onSelectB
 
   return (
     <TabGrid areas={['l l', 'k k', 'm s', 'm e']} cols="minmax(0, 1.2fr) minmax(0, 1fr)" rows="auto auto minmax(0, 1fr) minmax(0, 1fr)">
-      <Lead area="l" title={puntosHoy ? `${nf(puntosHoy, 0)} puntos de bloqueo hoy, lejos del pico de ${nf(BLOQUEOS_INFO.pico, 0)}` : 'Sin puntos de bloqueo en las carreteras'}>
+      <Lead area="l" title={puntosHoy ? `${nf(puntosHoy, 0)} puntos de bloqueo hoy, lejos del pico de ${nf(BLOQUEOS_INFO.pico, 0)}` : `Sin bloqueos en las carreteras al ${vig.fecha.replace(' ', '-')}, según la ABC`} fecha={d.analisis.asof}>
         {frases(d.analisis.lecturas?.bloqueos, 3)}
       </Lead>
       <Area area="k">
         <KpiRow n={5}>
-          <StatTile label="Bloqueos hoy" right={vig.fecha} value={nf(puntosHoy, 0)} unit="puntos" tone={puntosHoy ? 'neg' : 'pos'} sub={activos ? `${d.resumen.departamentos} departamentos` : vig.lugar} />
+          <StatTile label={activos ? 'Bloqueos hoy' : 'Último conteo de la ABC'} right={activos ? undefined : vig.fecha} value={nf(puntosHoy, 0)} unit="puntos" tone={puntosHoy ? 'neg' : 'pos'} sub={activos ? `${d.resumen.departamentos} departamentos` : vig.lugar} />
           <StatTile label="Paro del transporte" right="30-nov" value={nf(picoParo, 0)} unit="puntos" sub="pico, por el diésel" />
           <StatTile label="Pico de 2026" right={BLOQUEOS_INFO.picoFecha} value={nf(BLOQUEOS_INFO.pico, 0)} unit="puntos" sub="ola de mayo y junio" />
           <StatTile label="Duración de la ola" value={nf(BLOQUEOS_HISTORICO_META.duracionDias, 0)} unit="días" sub="1-may a 23-jun" />
@@ -93,7 +93,7 @@ export function Conflictividad({ onSelectBloqueo, ...ctx }: TabCtx & { onSelectB
             {capa === 'bloqueos' && (
               <span>
                 <i className="b" style={{ background: 'var(--dn)' }} />
-                {d.bloqueos.length ? `${activos} puntos activos` : `se muestran los ${BLOQUEOS.length} puntos de la ola de mayo–junio · los ${vig.puntos} de hoy no están georreferenciados`}
+                {d.bloqueos.length ? `${activos} puntos activos` : `se muestran los ${BLOQUEOS.length} puntos de la ola de mayo–junio · ${vig.puntos ? `los ${vig.puntos} vigentes no están georreferenciados` : `al ${vig.fecha} no había bloqueos (ABC)`}`}
               </span>
             )}
           </div>
