@@ -172,9 +172,10 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  // cabecera
+  // cabecera: la fecha es la del dato más reciente, no la del día en que se mira
   const criticas = alertas.filter((a) => a.nivel === 'alta').length;
-  const fechaCorte = source === 'api' ? fechaLarga(new Date()) : SNAPSHOT.fecha;
+  const ultima = indicadores.reduce((m, k) => (k.fecha && k.fecha > m ? k.fecha : m), '');
+  const fechaCorte = ultima ? fechaLarga(ultima) : SNAPSHOT.fecha;
   const origen = source === 'api' ? 'BDR en vivo' : source === 'loading' ? 'conectando…' : 'datos locales';
   const C = useMemo(() => Object.fromEntries(catalog.map((c) => [c.id, c])) as Record<string, ChartDef>, [catalog]);
   const ctx: TabCtx = { d: data, by, C, open, openNews, leidas, base };

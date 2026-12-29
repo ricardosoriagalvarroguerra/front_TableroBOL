@@ -30,7 +30,8 @@ export function fechaCorta(f: string | Date, per?: Periodicidad): string {
   return `${d.getUTCDate()} ${MESES[d.getUTCMonth()]} ${y}`;
 }
 
-/** «8-dic-2026» */
-export function fechaLarga(d: Date): string {
-  return `${d.getDate()}-${MESES[d.getMonth()]}-${d.getFullYear()}`;
+/** Fecha ISO → «8-dic-2026» */
+export function fechaLarga(f: string): string {
+  const d = parseISO(f);
+  return `${d.getUTCDate()}-${MESES[d.getUTCMonth()]}-${d.getUTCFullYear()}`;
 }
